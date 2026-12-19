@@ -32,6 +32,7 @@ Never attach real exports, account screenshots or personal information to a publ
 | --- | --- |
 | `npm test` | Run the model suite and local integration tests on macOS or Linux |
 | `npm run check` | Check JavaScript syntax and asset hashes, then run the tests |
-| `python3 version-assets.py` | Refresh asset fingerprints in dist/index.html after editing JS or CSS |
+| `npm run build` | Refresh asset fingerprints in dist/index.html and run checks locally |
+| `npm run deploy` | Recheck a clean main checkout and push the static app to the configured gh-pages branch |
 
 Read [project context](PROJECT_CONTEXT.md) for architecture, routes and calculation details. See the [changelog](CHANGELOG.md) for application milestones and [release checklist](docs/RELEASE.md) for publishing. The static application lives entirely in dist.

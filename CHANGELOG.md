@@ -2,7 +2,7 @@
 
 ## GitHub Pages
 
-- Added a manual release workflow that tests the app before publishing the static files in `dist`.
+- Added local build and release commands. The release command tests the app and publishes the static files from `dist` to the gh-pages branch.
 
 ## Initial public source
 

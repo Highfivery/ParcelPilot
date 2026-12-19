@@ -2,7 +2,7 @@
 
 ParcelPilot is a browser-based Atlas Earth companion. It records observations, estimates rent, tracks spending and compares strategies. Actions log decisions made in the game. They do not buy anything, request money, or access an Atlas Earth account. See README.md for first launch and profile transfer.
 
-The public GitHub Pages site uses the `/ParcelPilot/` project path. Keep asset URLs relative and navigation hash-based. The manual workflow in `.github/workflows/pages.yml` checks main and publishes only dist. See docs/RELEASE.md for the release steps.
+The public GitHub Pages site uses the `/ParcelPilot/` project path. Keep asset URLs relative and navigation hash-based. The local release command publishes the committed dist tree to gh-pages. The empty dist/.nojekyll file disables Jekyll processing. See docs/RELEASE.md for the release steps.
 
 ## Execution and file ownership
 

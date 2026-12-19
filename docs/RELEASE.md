@@ -9,9 +9,9 @@
 
 ## Publish to GitHub Pages
 
-1. Confirm the reviewed commit is at the tip of `main`. Under Settings → Pages, keep the source set to GitHub Actions.
-2. Open [Publish ParcelPilot](https://github.com/Highfivery/ParcelPilot/actions/workflows/pages.yml), select **Run workflow** and choose `main`. The workflow runs `npm run check` before uploading only `dist`. Pushing commits alone leaves the site unchanged.
-3. Check that both jobs succeed. Visit [the public app](https://highfivery.github.io/ParcelPilot/) and refresh a deep link such as [Overview](https://highfivery.github.io/ParcelPilot/#overview). Check styles, navigation and browser errors.
+1. Run `npm run build` locally. Review any refreshed asset fingerprints, commit on `main` and push the reviewed source. A push to main leaves the site unchanged.
+2. For an approved release, run `npm run deploy` from the clean public checkout. It repeats the local build and tests, fetches the existing gh-pages branch from origin and pushes only the committed dist tree when it changes. The command requires Git write access to origin.
+3. Keep Settings → Pages set to **Deploy from a branch**, `gh-pages`, `/ (root)`. GitHub runs its built-in Pages deployment. Check [deployment status](https://github.com/Highfivery/ParcelPilot/actions), then visit [the public app](https://highfivery.github.io/ParcelPilot/) and refresh [Overview](https://highfivery.github.io/ParcelPilot/#overview). Check styles, navigation and browser errors.
 
 ## Other hosting
 

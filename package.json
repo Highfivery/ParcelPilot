@@ -3,6 +3,8 @@
   "private": true,
   "scripts": {
     "dev": "node scripts/dev.mjs",
+    "build": "python3 version-assets.py && npm run check",
+    "deploy": "npm run build && node scripts/deploy.mjs",
     "test": "TZ=America/Chicago node test-model.cjs && node --test tests/*.test.mjs",
     "check": "python3 scripts/check.py && npm test"
   }
