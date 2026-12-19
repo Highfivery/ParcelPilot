@@ -1,5 +1,9 @@
 # Changelog
 
+## GitHub Pages
+
+- Added a manual release workflow that tests the app before publishing the static files in `dist`.
+
 ## Initial public source
 
 - New installations start with an empty player. Existing browser data, legacy imports and backup formats are preserved.

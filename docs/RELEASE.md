@@ -7,7 +7,13 @@
 3. Run `npm run dev`. Use an isolated browser profile to test desktop and mobile widths, both themes, navigation, direct links, refresh, Back and Forward. Check the console and verify backup round trips with synthetic profiles.
 4. Publish only the reviewed branch to the intended repository. A source push does not authorize a deployment.
 
-## Host the static app
+## Publish to GitHub Pages
+
+1. Confirm the reviewed commit is at the tip of `main`. Under Settings → Pages, keep the source set to GitHub Actions.
+2. Open [Publish ParcelPilot](https://github.com/Highfivery/ParcelPilot/actions/workflows/pages.yml), select **Run workflow** and choose `main`. The workflow runs `npm run check` before uploading only `dist`. Pushing commits alone leaves the site unchanged.
+3. Check that both jobs succeed. Visit [the public app](https://highfivery.github.io/ParcelPilot/) and refresh a deep link such as [Overview](https://highfivery.github.io/ParcelPilot/#overview). Check styles, navigation and browser errors.
+
+## Other hosting
 
 Serve only the contents of dist on a dedicated origin. Never upload a workspace archive, data folder or Git directory. Hosting configuration belongs in the deployment environment.
 

@@ -1,5 +1,7 @@
 # ParcelPilot
 
+[Open ParcelPilot on GitHub Pages](https://highfivery.github.io/ParcelPilot/)
+
 ParcelPilot is a browser-based companion for Atlas Earth. Track a parcel portfolio, compare purchase strategies, record boosts and withdrawals, and review earnings over time. Calculations and screenshot recognition run locally. ParcelPilot does not sign in to the game or make purchases.
 
 ## Run locally
@@ -15,6 +17,8 @@ Open [localhost:3000](http://localhost:3000/) in your browser. On macOS you can 
 ## Your data
 
 A new installation starts with a blank **Player 1**. Use Settings → Manage players to rename it. Data belongs to the browser profile and origin you use. Changing the hostname, scheme, port or browser profile gives you separate storage.
+
+The public app stores player data in your browser. Other sites on the same `highfivery.github.io` hostname share that browser storage. Use a dedicated origin for isolated storage.
 
 1. Under **Settings → Backup & restore**, choose **Download all players** to save a JSON backup. Store the unencrypted file privately, outside the repository.
 2. To move your data, open the destination, back up any existing players, then choose **Restore from backup**. Review names and totals before confirming. Imported profiles are appended. Matching names get a number.
