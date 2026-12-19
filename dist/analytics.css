@@ -1,0 +1,96 @@
+.analytics{font-variant-numeric:tabular-nums}
+.analytics .head,.dashRange,.evidence,.fundKeys{flex-wrap:wrap}
+.analytics .head h2{min-width:0}
+.dashControls,.scoreTile{background:var(--paper);border:1px solid var(--line);border-radius:19px;box-shadow:var(--shadow)}
+.dashControls{padding:14px 18px}
+.analytics .segments{margin:0;flex-wrap:wrap}
+.analytics .segments button{min-height:36px}
+.analytics .segments button.selected{color:var(--purple);background:var(--paper);box-shadow:0 2px 7px #14124214}
+.dashRange,.evidence,.fundKeys{display:flex;align-items:center;gap:6px}
+.dashRange{border-top:1px solid var(--line);padding-top:12px;margin:12px 0}
+.dashRange button,.dashControls .head>button,.evidence button{font-size:13px;padding:8px 12px}
+.dashRange .activeRange{background:#6546ec;color:#fff}
+.exportData svg{width:16px}
+.evidence{margin:14px 0;gap:10px}
+.evidence small{flex:1;min-width:175px}
+.scoreRow,.wins{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:18px}
+.scoreTile,.winTile{display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:5px;min-width:0;text-align:left;padding:16px;position:relative;overflow:hidden}
+.scoreTile:before{content:'';position:absolute;inset:0;background:linear-gradient(125deg,color-mix(in srgb,var(--tone) 10%,transparent),transparent 70%);pointer-events:none}
+.scoreTile span,.winTile span{color:var(--muted);font-size:13px}
+.scoreTile strong{font-size:clamp(21px,2.2vw,34px);letter-spacing:-1px;line-height:1.2;overflow-wrap:anywhere;max-width:100%}
+.scoreTile:hover{border-color:var(--tone);background:var(--paper);transform:translateY(-2px)}
+.scoreTile small{font-size:12px;font-weight:500}
+.dashSpark{height:46px;width:100%;overflow:visible}
+.analytics .seriesControls{grid-template-columns:repeat(4,minmax(0,1fr))}
+.analytics .metricSwitch{display:grid;grid-template-columns:1fr auto;align-items:baseline;gap:4px}
+.analytics .metricSwitch strong{grid-column:1;font-size:18px;margin:0}
+.analytics .metricSwitch span{grid-column:1/-1}
+.analytics .dayChart .segments{margin-top:12px}
+.chartOpen{overflow:hidden}
+.expandedChart{position:fixed;inset:12px;z-index:500;margin:0;overflow:auto;box-shadow:0 0 0 100vmax #0b0c18bb}
+.expandedChart .plotArea{height:42vh}
+.expandedChart>.head{position:sticky;top:-24px;background:var(--paper);z-index:5;padding-block:12px}
+.analytics .dayDetail>div:last-of-type{grid-template-columns:repeat(3,minmax(0,1fr))}
+.analytics .dayDetail .row{display:flex;justify-content:space-between}
+.smartItem{display:flex;gap:14px;text-align:left;padding:14px 0;width:100%;border-bottom:1px solid var(--line);justify-content:space-between;color:var(--purple);border-radius:0}
+.smartItem small{margin-top:4px;font-weight:450}
+.winTile{border-radius:15px;padding:14px;background:var(--bg)}
+.winTile b{font-size:20px;letter-spacing:-.5px}
+.winTile i{position:absolute;bottom:0;left:0;height:4px;background:var(--purple);border-radius:6px}
+.winTile:disabled{opacity:.68;cursor:default}
+.wonNow{background:var(--soft);color:var(--purple)}
+@media(prefers-reduced-motion:no-preference){html:not(.still) .wonNow i{animation:recordRise .7s ease both;transform-origin:left}@keyframes recordRise{from{transform:scaleX(0)}}}
+.analytics .dateNav{margin:15px 0}
+.monthGrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center}
+.monthGrid button,.offDate{min-height:72px;display:flex;flex-direction:column;justify-content:flex-start;gap:2px;align-items:center;border-radius:10px;background:color-mix(in srgb,var(--purple) var(--heat,0%),var(--paper));border:1px solid var(--line);padding:6px 0;min-width:0;font-size:13px}
+.monthGrid button[aria-pressed=true],.monthGrid button:hover{box-shadow:inset 0 0 0 2px var(--purple)}
+.monthGrid span,.monthGrid em{font-size:11px;overflow-wrap:anywhere;font-style:normal;max-width:100%}
+.monthGrid .offDate{opacity:.5;background:var(--bg)}
+.analytics .grid.equal:has(.monthGrid){grid-template-columns:minmax(0,1.4fr) minmax(300px,1fr)}
+.opportunity{background:linear-gradient(120deg,#5031d2,#855ff8);border-radius:18px;color:#fff;padding:18px;margin-bottom:10px}
+.opportunity strong{display:block;font-size:34px;letter-spacing:-1px}
+.opportunity small{color:#fff}
+.opportunity .track{background:#ffffff42}.opportunity .track>div{background:#73ebcd}
+.analytics output{color:var(--purple);float:right}
+.hourScroll{overflow:auto;margin:14px 0}
+.hourMap{display:grid;grid-template-columns:40px repeat(24,1fr);gap:4px;min-width:660px;align-items:center;font-size:12px}
+.hourMap small{font-size:10px}
+.hourMap button{background:color-mix(in srgb,var(--purple) var(--intensity),var(--bg));height:29px;border-radius:5px;padding:0}
+.hourMap button:hover,.hourMap button:focus{outline:2px solid var(--purple)}
+.ringWrap{display:flex;align-items:center;gap:15px;margin:18px 0;flex-wrap:wrap}
+.dashRing,.blankRing{width:145px;aspect-ratio:1;display:grid;place-items:center;border-radius:50%;padding:0;margin:auto}
+.dashRing span,.blankRing{background:var(--paper);text-align:center;width:112px;height:112px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-direction:column;overflow-wrap:anywhere}
+.dashRing b{font-size:17px}.dashRing small{font-size:11px}
+.blankRing{box-sizing:content-box;border:16px solid var(--soft);font-size:12px;color:var(--muted)}
+.ringWrap>div{flex:1;min-width:162px}
+.ringKey{display:flex;gap:6px;justify-content:flex-start;text-align:left;font-size:13px;width:100%;padding:8px}
+.ringKey i,.fundKeys button:before{content:'';width:10px;height:10px;background:var(--tone);border-radius:50%;flex:none}
+.ringKey b{margin-left:auto}
+.ringKey[aria-pressed=true],.fundKeys button[aria-pressed=true]{background:var(--soft)}
+.fundKeys{gap:4px;margin:12px 0}
+.fundKeys button{font-size:12px;padding:7px}
+.fundKeys button[aria-pressed=false]{opacity:.65;text-decoration:line-through}
+.fundGraph{width:100%;height:auto}
+@media(max-width:1190px){.analytics .metricSwitch{display:block}.analytics .grid.equal:has(.monthGrid){grid-template-columns:minmax(0,1fr)}.analytics .grid.equal{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:780px){.wins,.scoreRow{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.analytics .seriesControls{grid-template-columns:repeat(2,minmax(0,1fr))}.analytics .metricSwitch{display:grid}.dashControls{padding:10px}.analytics .segments button{font-size:12px;padding:7px}.scoreTile{padding:12px}.scoreTile .dashSpark{height:28px}.dashRange button{padding:7px 9px}.analytics .dayDetail>div:last-of-type{grid-template-columns:repeat(2,minmax(0,1fr))}.expandedChart{inset:0;border-radius:0}.expandedChart>.head{top:-16px}.monthGrid{gap:3px}.monthGrid button,.offDate{min-height:64px}.monthGrid span,.monthGrid em{font-size:10px}}
+@media(max-width:510px){.analytics .metricSwitch{display:block}.dashControls .segments{display:grid;grid-template-columns:1fr 1fr;width:100%}.dashControls .exportData{width:100%}.analytics .dayChart .head{align-items:flex-start}.analytics .seriesTools button{padding:7px}.scoreTile small{font-size:11px}.analytics .seriesTools{gap:3px}.analytics .plotFrame{padding-left:55px}.analytics .monthGrid button{font-size:12px}.dayDetail .row{gap:5px;font-size:12px}}
+.moreScores{margin:0 0 16px}
+.moreScores summary{font-weight:650;font-size:14px;color:var(--purple);padding:8px 0;cursor:pointer}
+.moreScores[open] summary{margin-bottom:8px}
+@media(max-width:600px){
+ .analytics .dashControls .segments{display:flex;flex-flow:row nowrap;width:100%;padding:3px}
+ .analytics .dashControls .segments button{font-size:11px;min-height:34px;padding:5px 2px}
+ .analytics .dashControls{position:relative;padding:8px}
+ .dashControls .head:first-child{display:block}
+ .analytics .dashControls .exportData{position:absolute;bottom:9px;right:8px;width:36px;height:32px;font-size:0;padding:4px;gap:0}
+ .dashControls .head:last-child{padding-right:40px;gap:3px}
+ .dashControls .head:last-child small{font-size:11px}
+ .dashControls .head:last-child button{padding:6px;font-size:12px}
+ .dashRange{display:grid;grid-template-columns:repeat(4,1fr);gap:3px;margin:6px 0;padding-top:5px}
+ .dashRange button{padding:6px 2px;font-size:12px;min-height:32px}
+ .analytics .evidence{margin:9px 0;gap:6px}
+ .analytics .evidence small{font-size:11px;min-width:120px}
+ .analytics .evidence .segments button{font-size:11px}
+ .analytics .scoreTile{padding:10px;gap:2px}
+}
+@media(max-width:360px){.analytics .dashControls .segments{display:grid;grid-template-columns:repeat(2,1fr)}}

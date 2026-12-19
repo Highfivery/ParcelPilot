@@ -1,0 +1,119 @@
+.dailyLinks{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px}
+.jump,.dailyItem{display:flex;align-items:center;text-align:left;gap:12px;min-width:0}
+.jump{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:12px 18px;font-size:0}
+.jump:after{content:'›';font-size:20px;color:var(--muted)}
+.jump span,.dailyItem span{flex:1;font-size:15px;color:var(--ink);font-weight:650}
+.jump svg{color:var(--purple);width:36px;height:36px;padding:8px;background:var(--soft);border-radius:11px}
+.jump small,.dailyItem small,.dayBox small{display:block;font-size:13px;font-weight:450;margin-top:3px}
+.dailyItem{width:100%;padding:11px 0;border-top:1px solid var(--line);border-radius:0;color:var(--purple);font-size:20px}
+.dailyItem>svg,.dailyItem>.charm{width:34px;height:34px;flex:none}
+.dailyItem:hover span,.jump:hover span{color:var(--purple)}
+.dayBox{padding:17px;background:var(--soft);border-radius:16px;font-weight:650}
+.dayBox h3{margin:5px 0 14px;font-size:23px}
+.dayBox span{display:inline-flex;align-items:center;gap:5px;font-size:13px;margin-right:14px;color:var(--muted)}
+.dayBox .met{color:var(--green)}
+.dayBox svg{width:16px;height:16px}
+.insightNav{margin-bottom:16px}
+.insightNav .segments{margin:0}
+.chartTitle{margin:20px 0 6px}
+.chartTitle h3{font-size:30px;letter-spacing:-.04em;margin:0}
+.trendBox{color:var(--purple);margin:15px 0}
+.trendBox>svg{width:100%;height:auto;display:block}
+.trendBox polyline{fill:none;stroke-width:3;stroke-linejoin:round}
+.trendBox .head{margin:0}
+.emptyChart{text-align:center;background:var(--bg);border-radius:16px;padding:18px;margin:14px 0}
+.emptyChart h3{margin:4px 0;font-size:19px}
+.emptyChart p{margin:6px 0 12px}
+#notify{position:relative;display:grid;place-items:center;color:var(--ink);width:42px;height:42px;padding:0;border-radius:14px;background:var(--paper);border:1px solid var(--line)}
+#notify svg{width:21px;height:21px}
+#notify:not([data-count=""]):after{content:attr(data-count);position:absolute;right:-4px;top:-5px;background:var(--purple);color:white;font-size:11px;padding:2px 5px;border-radius:10px}
+#notice:not([hidden]){position:fixed;z-index:100;right:20px;top:18px;background:var(--ink);color:var(--paper);box-shadow:0 6px 24px #2118592a;padding:15px;border-radius:15px}
+#view .fold .row strong button{display:block;margin-left:auto}
+@media(max-width:600px){
+ .dailyLinks{gap:8px;margin-bottom:12px}
+ .jump{padding:11px 6px;gap:6px;justify-content:center;border-radius:12px}
+ .jump span,.dailyItem span{font-size:14px;flex:initial}
+ .dailyItem span{flex:1}
+ .jump small,.jump:after{display:none}
+ .jump svg{width:20px;height:20px;padding:0;background:none}
+ .actions{gap:7px}
+ #notify{width:36px;height:38px}
+ .insightNav .segments button{font-size:12px;padding:9px 7px}
+ .insightNav button.soft{font-size:12px;padding:10px}
+ header h1{font-size:20px}
+ #notice:not([hidden]){left:12px;right:12px}
+}
+#notice:not([hidden]){top:auto;bottom:90px;background:#292052;color:white}
+@media(max-width:420px){header h1{font-size:18px;letter-spacing:-.04em}.actions .primary{font-size:12px;padding-inline:8px}header{gap:5px}}
+.dayChart{grid-column:1/-1;font-variant-numeric:tabular-nums}
+.seriesControls{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin:16px 0}
+.dayChart .head{flex-wrap:wrap;gap:5px}
+.seriesTools{display:flex;gap:6px}
+.seriesTools button{padding:7px 9px;font-size:13px}
+.metricSwitch{display:block;min-width:0;text-align:left;background:var(--bg);border:1px solid var(--line);padding:12px 10px;border-radius:14px;color:var(--ink);transition:background .2s,border-color .2s}
+.metricSwitch[aria-pressed=true]{background:color-mix(in srgb,var(--tone) 9%,var(--paper));border-color:color-mix(in srgb,var(--tone) 65%,var(--line))}
+.metricSwitch span,.plotTip span{display:flex;align-items:center;gap:5px;font-size:12px;font-weight:650}
+.metricSwitch span:before,.plotTip span:before,.peakDay i{content:'';background:var(--tone);width:10px;height:10px;border-radius:50%;flex:none}
+.metricSwitch span:before{content:'✓';color:white;text-align:center;line-height:15px;width:15px;height:15px;font-size:10px}
+.metricSwitch[aria-pressed=false] span:before{content:'';background:transparent;box-shadow:inset 0 0 0 1.5px var(--muted)}
+.metricSwitch[aria-pressed=false]{color:var(--muted)}
+.metricSwitch strong{display:block;margin:7px 0 3px;font-size:clamp(16px,1.5vw,23px);letter-spacing:-.5px;overflow-wrap:anywhere}
+.metricSwitch small{font-size:11px;overflow-wrap:anywhere}
+.plotHint{font-size:13px;color:var(--muted);margin:16px 0 0}
+.plotFrame{padding:22px 20px 40px 62px}
+.plotArea{height:clamp(200px,29vh,340px);position:relative}
+.plotArea .plotTouch,.plotArea > .performanceGridlines,.plotLine,.plotLine svg{position:absolute;inset:0;width:100%;height:100%;padding:0;border:0;background:none;overflow:visible}
+.plotArea > .performanceGridlines span{position:absolute;left:0;width:100%;height:1px;background:var(--line)}
+.plotArea > .performanceGridlines small,.plotDates small{position:absolute;font-size:11px;white-space:nowrap}
+.plotArea > .performanceGridlines small{right:calc(100% + 9px);transform:translateY(-50%)}
+.plotDates small{top:calc(100% + 12px);transform:translateX(-50%)}
+.plotDot{position:absolute;transform:translate(-50%,-50%);width:9px;height:9px;background:var(--tone);border:2px solid var(--paper);border-radius:50%}
+.plotGuide{position:absolute;top:0;height:100%;border-left:1px dashed var(--muted);opacity:.65}
+.plotArea .plotTouch{cursor:crosshair;touch-action:pan-y;z-index:1;transform:none;box-shadow:none;opacity:1;border-radius:0}
+.plotTip{pointer-events:none;position:absolute;z-index:2;top:4px;width:185px;max-width:100%;border-radius:14px;padding:12px;background:var(--paper);border:1px solid var(--line);box-shadow:0 8px 28px #10132c29;font-size:13px}
+.plotTip span{margin-top:7px}.plotTip strong{margin-left:auto}
+.peakDay{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--ink);padding:9px 0}
+.dayDetail span{font-size:13px;color:var(--muted)}
+.dayDetail strong{display:block;margin-top:4px;color:var(--ink);overflow-wrap:anywhere}
+.dayDetail>div:last-of-type{display:grid;gap:10px}
+.dateNav{display:flex;align-items:center;justify-content:space-between}
+@media(max-width:1150px){.seriesControls{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:560px){.seriesControls{gap:5px}.metricSwitch{padding:9px 6px}.metricSwitch span{font-size:11px;gap:3px}.plotFrame{padding-left:44px;padding-right:15px}.plotDates small,.plotArea > .performanceGridlines small{font-size:10px}.metricSwitch small{font-size:10px}.plotArea{height:210px}.dayChart .head h2{font-size:17px}.seriesTools button{font-size:12px;padding:6px}}
+@media(max-width:390px){.seriesControls{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.dayDetail{padding:14px 18px;background:var(--soft);border-radius:16px;margin:16px 0 12px}
+.dateNav{margin-bottom:14px}.dateNav button{background:var(--paper);color:var(--purple);font-size:22px;padding:3px 14px}.dateNav button:disabled{opacity:.4}
+.dayDetail>div:last-of-type{grid-template-columns:repeat(6,minmax(0,1fr))}
+.dayDetail strong{font-size:17px}.dayDetail p{font-size:13px;margin:12px 0 0}
+@media(max-width:980px){.dayDetail>div:last-of-type{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:650px){.dayDetail>div:last-of-type{grid-template-columns:repeat(2,minmax(0,1fr))}.dayDetail{padding:10px}.dateNav b{font-size:13px}.dateNav button{padding:3px 10px}}
+.scanPanel{padding:16px;border:1px dashed var(--purple);border-radius:16px;background:var(--soft)}
+.scanPanel small{display:block;margin:6px 0 12px}
+.scanPanel .scanChoose{cursor:pointer;position:relative;display:inline-flex;margin:0;padding:10px 14px;background:var(--purple);color:white;border-radius:10px;font-weight:650;overflow:hidden}
+.scanChoose input{position:absolute;inset:0;opacity:0;cursor:pointer;margin:0}
+.scanChoose:focus-within{outline:2px solid var(--ink)}
+#scanStatus:empty{display:none}#scanStatus{margin:12px 0 0;font-size:14px}
+#modal .detected{border-color:var(--green);box-shadow:0 0 0 1px var(--green)}
+dialog.playerStats{width:min(520px,100%);scroll-padding-block:80px 105px}
+.playerStats .scanPanel{display:grid;grid-template-columns:1fr auto;align-items:center;gap:5px 10px;margin-bottom:14px;padding:13px}
+.playerStats .scanPanel small,.playerStats .scanChoose{margin:0}
+.playerStats .scanPanel b{font-size:14px}
+.playerStats .scanPanel small{font-size:12px}
+.playerStats .scanChoose{grid-column:2;grid-row:1/3;font-size:13px;padding:10px}
+.playerStats #scanStatus{grid-column:1/-1;margin-top:5px}
+.playerStats .statBlock{margin:16px 0 0;border-top:1px solid var(--line);padding:15px 0 0}
+.playerStats .statBlock h3,.playerStats .statBlock summary{display:flex;align-items:center;justify-content:space-between;font-size:16px;font-weight:700;gap:6px;margin:0 0 8px}
+.playerStats .statBlock small{font-weight:450;font-size:12px}
+.playerStats .statBlock summary{cursor:pointer;flex-wrap:wrap;color:var(--purple)}
+.playerStats .statBlock summary:after{content:'+';font-size:20px}
+.playerStats .statBlock[open] summary:after{content:'−'}
+.playerStats .statsPair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px}
+.playerStats input:disabled{opacity:.58}
+.playerStats #statsError{font-size:13px;margin:0 0 8px}.playerStats #statsError:empty{display:none}
+.playerStats #readingAt{min-width:0;width:100%}
+.playerStats .scheduleInfo{margin-top:10px;background:var(--soft);border-radius:12px;padding:10px;font-size:13px}
+@media(max-width:440px){.playerStats .scanPanel{display:block}.playerStats .scanChoose{margin-top:8px}.playerStats .statBlock summary{font-size:14px}.playerStats .statBlock summary small{font-size:11px}}
+
+.plotEmpty{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:max-content;max-width:95%;padding:12px 16px;text-align:center;background:var(--paper);border:1px solid var(--line);border-radius:14px;color:var(--muted);font-size:13px}
+.dayChart .plotTouch:focus-visible{outline-offset:6px}
+.metricSwitch:hover{border-color:var(--tone)}
+@media(prefers-reduced-motion:no-preference){html:not(.still) .plotLine{animation:lineIn .28s ease-out}@keyframes lineIn{from{opacity:.1;transform:translateY(3px)}to{opacity:1;transform:none}}}
