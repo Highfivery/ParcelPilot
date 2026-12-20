@@ -381,6 +381,7 @@ function act(a,j,stamp){
  case 'stopBackup':return stopBackup()
  case 'writeBackup':return writeBackup(true)
  case 'settings':return settingsSheet()
+ case 'installApp':return parcelInstall.prompt()
  case 'help':return show('How it works',helpText)
  }
  const navigated=['page','choose','pick','labTab','plotLab','compareTier','membership'].includes(a)

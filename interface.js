@@ -88,10 +88,11 @@ function playerPicker(){
  show('Switch player',db.users.map((u,i)=>button('pick:'+i,'<span class="avatar">'+esc(u.name.charAt(0).toUpperCase())+'</span><span>'+esc(u.name)+'<small>'+fmt(u.c+u.r+u.e+u.l)+' parcels · '+fmt(u.ab)+' AB</small></span>'+(i===db.active?icon('check'):''),'pick option'+(i===db.active?' currentPick':''))).join('')+button('add','+ New player','primary wide')+button('rename',icon('edit')+'Rename current player','wide')+button('import',icon('load')+'Restore from backup','wide')+'<small>Profiles are stored in this browser. Anyone using it can view them.</small>')
 }
 function settingsSheet(){
- show('Settings','<fieldset class="themePicker"><legend>Appearance</legend>'+['Auto','Light','Dark'].map(t=>`<label><input type="radio" name="theme" value="${t}" ${s.theme===t?'checked':''}><span class="themeSample ${t}"></span>${t}</label>`).join('')+'</fieldset><label class="check"><input type="checkbox" name="motion" '+(s.motion?'checked':'')+'>Enable animations</label>'+button('players',icon('quick')+'Manage players','settingsRow')+button('backups',icon('save')+'Backup & restore','settingsRow')+button('help',icon('help')+'How it works','settingsRow'),'Save settings',d=>{s.theme=d.theme;s.motion=!!d.motion})
+ show('Settings','<fieldset class="themePicker"><legend>Appearance</legend>'+['Auto','Light','Dark'].map(t=>`<label><input type="radio" name="theme" value="${t}" ${s.theme===t?'checked':''}><span class="themeSample ${t}"></span>${t}</label>`).join('')+'</fieldset><label class="check"><input type="checkbox" name="motion" '+(s.motion?'checked':'')+'>Enable animations</label>'+button('players',icon('quick')+'Manage players','settingsRow')+button('backups',icon('save')+'Backup & restore','settingsRow')+(typeof parcelInstall==='undefined'?'':parcelInstall.settings())+button('help',icon('help')+'How it works','settingsRow'),'Save settings',d=>{s.theme=d.theme;s.motion=!!d.motion})
 }
 paths.quick='M16 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0M4 21v-2a8 5 0 0 1 16 0v2'
 paths.save='M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5'
+paths.install='M16 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-8M12 7v10m-4-4 4 4 4-4M18 5h5m-2.5-2.5v5'
 paths.load='M12 15V3m-5 5 5-5 5 5M4 16v5h16v-5'
 const entryCount=n=>n+(n===1?' entry':' entries')
 let feedDay='',feedLimit=12
