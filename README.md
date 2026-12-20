@@ -12,6 +12,19 @@ Launch the installed app online once. Reopen **Settings** and look for **Availab
 
 Back up your players before installing. Some devices give the installed app separate storage. If it opens with a blank player, restore your export there.
 
+## Sync a Mac and iPhone through iCloud Drive
+
+Use **Settings → iCloud Drive sync** on each device. Select a private folder, since the two files contain unencrypted player data. Save a separate backup on both devices before the first transfer. Sync replaces the entire player list, including history and settings. **Restore from backup** still adds separate copies.
+
+1. In Chrome or Edge on your Mac, choose an empty folder in iCloud Drive. ParcelPilot writes `ParcelPilot-Mac.json`. Keep the browser tab open and visible to check for replies every 30 seconds. You can also use **Check now**.
+2. On iPhone, tap **Open from Files** and select `ParcelPilot-Mac.json`. Check the players and saved time before accepting. If the phone has the latest data, save its copy first instead.
+3. After editing on iPhone, tap **Save to Files**, choose **Save to Files** in the share sheet and save `ParcelPilot-iPhone.txt` in that same folder. Choose **Replace** for an existing reply. The text file contains JSON. If the share sheet is unavailable, move the download there with Files.
+4. Allow time for iCloud Drive to deliver the file. The Mac accepts a reply based on its current revision automatically when no editor is open. If both copies changed, compare them and choose which to keep. Open the updated Mac file on the phone before your next session.
+
+**Recover previous local copy** restores one pre-sync snapshot. Disconnecting stops sync on this device and leaves the files in place. A new connection may require a new folder. The Mac folder permission and daily automatic backups are separate.
+
+The iPhone PWA needs user interaction to open and save files. The **Use Apple Shortcuts** section on the phone has optional setup instructions for a clipboard shortcut and a Share Sheet shortcut. Use only trusted shortcuts. Copying a backup places the full player list on the clipboard.
+
 ## Run locally
 
 Use Node.js 22 or newer with npm. Python 3 is needed for the asset and syntax checks. No dependency installation, build step or API key is required.

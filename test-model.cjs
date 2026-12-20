@@ -1,6 +1,6 @@
 // Run with node test-model.cjs. Exercise the actual offline scripts without a browser.
 const fs=require('node:fs'),assert=require('node:assert/strict')
-const source=['art','payouts','portfolio','income','boosts','goals','membership','lab','interface','plots','scan','insights','backups','player-stats','analytics','season','leaderboard','reports','app'].map(x=>fs.readFileSync(__dirname+'/dist/'+x+'.js','utf8')).join('\n')
+const source=['art','payouts','portfolio','income','boosts','goals','membership','lab','interface','plots','scan','insights','backups','drive','player-stats','analytics','season','leaderboard','reports','app'].map(x=>fs.readFileSync(__dirname+'/dist/'+x+'.js','utf8')).join('\n')
  .replace("const view=$('view'),modal=$('modal')","const view={},modal={}")
  .replace(/^(for\(let b of document|modal.addEventListener|document.addEventListener).*$/gm,'')
  .split("window.addEventListener('popstate'")[0]

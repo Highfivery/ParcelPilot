@@ -255,3 +255,18 @@ h1:focus{outline:none}
 @media(max-width:580px){.plotGrid .plotHero{gap:14px}.plotHero .scenarioTotals{gap:8px;padding:10px}.plotHero .heroText .heroLabel{max-width:63%}}
 /* Decorative artwork must never turn its card into an inner scroll area. */
 @supports (overflow:clip){.hero,.planHero{overflow:clip}}
+
+/* iCloud Drive handoff */
+#driveAlert{width:100%;margin-bottom:16px;background:var(--soft);color:var(--purple);min-height:44px}
+#driveAlert[hidden],.driveSheet [hidden]{display:none}
+.driveSheet .backupPanel{margin-top:10px}
+.driveSheet .backupPanel p{margin:5px 0 0}
+.driveSheet .wide,.driveSheet .settingsRow{min-height:46px}
+.driveSheet .driveOpen{position:relative;display:flex;align-items:center;justify-content:center;gap:8px;overflow:hidden;border-radius:12px;color:white;cursor:pointer}
+.driveOpen input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;margin:0}
+.driveOpen:focus-within{outline:3px solid var(--purple);outline-offset:3px}
+.driveSheet textarea{display:block;width:100%;font:inherit;background:var(--bg);border:1px solid var(--line);color:var(--ink);border-radius:10px}
+.driveSheet a{color:var(--purple)}
+.driveSheet p,.driveSheet .row strong{overflow-wrap:anywhere}
+.driveSheet small{margin-top:14px}
+#driveFail{color:var(--red)}

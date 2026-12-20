@@ -1,5 +1,10 @@
 # Changelog
 
+## iCloud Drive sync
+
+- Added an optional Mac folder connection and iPhone Files exchange for all players. The Mac checks for updates while open. iPhone transfers require opening or saving a file.
+- Added conflict review, one previous local copy for recovery and optional Apple Shortcuts instructions. Existing manual restores and daily backups remain separate.
+
 ## Installable web app
 
 - Added standalone launch, home-screen icons and an install action in Settings.
