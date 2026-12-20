@@ -22,7 +22,7 @@ function request(url, method = 'GET', host = 'localhost:3000', clients = new Set
 }
 
 test('development response adds reload only to served HTML and keeps every asset intact', () => {
-  assert.equal(request('/').body.replace(/<script>[^]*?<\/script>/, ''), html)
+  assert.equal(request('/').body.replace(/<script id="dev-reload">[^]*?<\/script>/, ''), html)
   for (const name of [...scripts, ...styles]) {
     assert.equal(request('/' + name + '?v=test').body, asset(name))
   }
@@ -31,6 +31,9 @@ test('development response adds reload only to served HTML and keeps every asset
   assert.equal(clients.size, 1)
   stream.emit('close')
   assert.equal(clients.size, 0)
+  assert.match(request('/manifest.webmanifest').headers['Content-Type'], /^application\/manifest\+json/)
+  assert.equal(request('/icon-192.png').body.readUInt32BE(16), 192)
+  assert.equal(request('/screenshot.png').status, 404)
 })
 
 test('development server rejects private paths, unexpected hosts and writes', () => {

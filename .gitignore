@@ -27,6 +27,10 @@
 !package.json
 !package-lock.json
 *.png
+!/dist/icon-192.png
+!/dist/icon-512.png
+!/dist/icon-maskable.png
+!/dist/apple-touch-icon.png
 *.jpg
 *.jpeg
 *.webp

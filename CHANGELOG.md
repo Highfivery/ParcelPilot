@@ -1,5 +1,10 @@
 # Changelog
 
+## Installable web app
+
+- Added standalone launch, home-screen icons and an install action in Settings.
+- Added offline access to the app and its hash routes after an initial online visit. Updates wait for open windows to close. Player data and backup formats are unchanged.
+
 ## GitHub Pages
 
 - Added local build and release commands. The release command tests the app and publishes the static files from `dist` to the gh-pages branch.

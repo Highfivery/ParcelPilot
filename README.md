@@ -4,6 +4,14 @@
 
 ParcelPilot is a browser-based companion for Atlas Earth. Track a parcel portfolio, compare purchase strategies, record boosts and withdrawals, and review earnings over time. Calculations and screenshot recognition run locally. ParcelPilot does not sign in to the game or make purchases.
 
+## Install and use offline
+
+Open the [public app](https://highfivery.github.io/ParcelPilot/) online and choose **Settings → Install ParcelPilot**. Follow the browser prompt or the on-screen instructions. On iPhone or iPad, use Safari’s **Share → Add to Home Screen**.
+
+Launch the installed app online once. Reopen **Settings** and look for **Available offline** before disconnecting. To pick up a new release, open the app online, close all ParcelPilot tabs and windows, then reopen it. If your device clears site data, reconnect to download the app files and use a private backup to restore your players.
+
+Back up your players before installing. Some devices give the installed app separate storage. If it opens with a blank player, restore your export there.
+
 ## Run locally
 
 Use Node.js 22 or newer with npm. Python 3 is needed for the asset and syntax checks. No dependency installation, build step or API key is required.
@@ -13,6 +21,8 @@ npm run dev
 ```
 
 Open [localhost:3000](http://localhost:3000/) in your browser. On macOS you can also double-click Start.command. Keep the terminal open while using the app. Press Control-C to stop. The development server serves application files from dist and injects automatic reload in memory. Save forms before editing files.
+
+Live reload skips offline caching. For an offline test, run `npm run build` and serve the unmodified files with `python3 -m http.server 3001 --bind 127.0.0.1 --directory dist`. Visit [the test origin](http://127.0.0.1:3001/), wait for **Available offline**, stop the server and reload.
 
 ## Your data
 

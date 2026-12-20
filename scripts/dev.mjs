@@ -4,8 +4,8 @@ import { fileURLToPath } from 'node:url'
 import { resolve } from 'node:path'
 
 const root = new URL('../dist/', import.meta.url)
-const types = { html: 'text/html', css: 'text/css', js: 'text/javascript' }
-const reload = `<script>
+const types = { html: 'text/html', css: 'text/css', js: 'text/javascript', webmanifest: 'application/manifest+json' }
+const reload = `<script id="dev-reload">
   const changes = new EventSource('/__reload')
   changes.onmessage = () => location.reload()
   window.addEventListener('pagehide', () => changes.close())
@@ -28,18 +28,19 @@ export function serve(req, res, clients) {
     return
   }
   const name = path === '/' ? 'index.html' : path.slice(1)
-  const match = /^([a-z0-9_-]+)\.(html|js|css)$/i.exec(name)
-  if (!match || !path.startsWith('/')) return res.writeHead(404).end()
+  const match = /^([a-z0-9_-]+)\.(html|js|css|webmanifest)$/.exec(name)
+  const icon = /^(icon-192|icon-512|icon-maskable|apple-touch-icon)\.png$/.test(name)
+  if ((!match && !icon) || !path.startsWith('/')) return res.writeHead(404).end()
   let body
   try {
     const file = new URL(name, root)
     if (!lstatSync(file).isFile()) return res.writeHead(404).end()
-    body = readFileSync(file, 'utf8')
+    body = readFileSync(file, icon ? null : 'utf8')
   } catch {
     return res.writeHead(404).end()
   }
   if (name === 'index.html') body = body.replace('</body>', reload + '</body>')
-  res.writeHead(200, { 'Content-Type': types[match[2]] + '; charset=utf-8' })
+  res.writeHead(200, { 'Content-Type': icon ? 'image/png' : types[match[2]] + '; charset=utf-8' })
   res.end(method === 'HEAD' ? undefined : body)
 }
 
