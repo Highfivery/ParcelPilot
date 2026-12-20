@@ -39,7 +39,7 @@ const field=(k,l,...rest)=>`<label>${l}${input(k,l,...rest)}</label>`
 const select=(k,l,opts)=>`<label>${l}<select data-field="${k}">${opts.map((o,i)=>`<option value="${i}" ${s[k]===i?'selected':''}>${o}</option>`).join('')}</select></label>`
 function save(){
  captureRate()
- try{if(storageBlocked)throw Error();localStorage.setItem('parcelpilot-2',JSON.stringify(db));queueBackup();document.body.classList.remove('saveFailed');$('status').innerHTML=icon('check')+' Saved locally'}catch{document.body.classList.add('saveFailed');$('status').removeAttribute('aria-label');$('status').textContent=storageBlocked?'Cannot load saved data · Read only':'Not saved · Export in Settings'}
+ try{if(storageBlocked)throw Error();driveSync.beforeSave();localStorage.setItem('parcelpilot-2',JSON.stringify(db));driveSync.saved();queueBackup();document.body.classList.remove('saveFailed');$('status').innerHTML=icon('check')+' Saved locally'}catch{document.body.classList.add('saveFailed');$('status').removeAttribute('aria-label');$('status').textContent=storageBlocked?'Cannot load saved data · Read only':'Not saved · Export in Settings'}
 }
 const dayNo=date=>Date.parse(date+'T00:00:00Z')/86400000
 const shortDate=date=>new Date(date+'T12:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})
@@ -374,6 +374,7 @@ function act(a,j,stamp){
  link.download='ParcelPilot-'+s.name.replace(/[^a-z0-9_-]/gi,'_')+'.json'
  link.click();setTimeout(()=>URL.revokeObjectURL(link.href),2000);return
  }
+ case 'drive':return driveSync.open()
  case 'backups':return backupSheet()
  case 'import':return restoreSheet()
  case 'allBackup':return downloadAll()
@@ -463,8 +464,9 @@ window.addEventListener('storage',e=>{
  const latest=JSON.parse(e.newValue)
  if(!latest.users?.[latest.active])return
  if(modal.open)modal.close()
- db=latest;s=db.users[db.active];readRoute();render(false,false,false)
+ db=latest;s=db.users[db.active];readRoute();render(false,false,false);driveSync.start()
  }catch{}
 })
 
 resumeBackup()
+driveSync.start()

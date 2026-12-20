@@ -88,11 +88,11 @@ function appendPlayers(current,data){
  }
  names.add(name.toLowerCase());users.push({...u,name})
  }
- return {users,active:current.users.length+data.active}
+ return {...current,users,active:current.users.length+data.active}
 }
 const vault={folder:null,paused:false,pending:false,busy:false,last:0,timer:0}
 function backupSheet(){
- show('Backup & restore','<div class="backupPanel"><div class="head"><b>Automatic backups</b><span id="vaultState"></span></div><p id="vaultInfo" role="status"></p><div id="vaultButtons"></div></div><h3>Manual backup</h3>'+button('allBackup',icon('save')+'Download all players ('+db.users.length+')','settingsRow')+button('export',icon('quick')+'Export current player','settingsRow')+button('import',icon('load')+'Restore from backup','settingsRow')+'<small>Files contain unencrypted player stats, activity, purchases and settings. Keep them in a private folder. If you clear site data, restore the newest JSON file here and reconnect your folder.</small>')
+ show('Backup & restore',button('drive',icon('drive')+'iCloud Drive sync','settingsRow')+'<div class="backupPanel"><div class="head"><b>Automatic backups</b><span id="vaultState"></span></div><p id="vaultInfo" role="status"></p><div id="vaultButtons"></div></div><h3>Manual backup</h3>'+button('allBackup',icon('save')+'Download all players ('+db.users.length+')','settingsRow')+button('export',icon('quick')+'Export current player','settingsRow')+button('import',icon('load')+'Restore from backup','settingsRow')+'<small>Files contain unencrypted player stats, activity, purchases and settings. Keep them in a private folder. If you clear site data, restore the newest JSON file here and reconnect your folder.</small>')
  vaultStatus()
 }
 function vaultStatus(){
@@ -105,7 +105,7 @@ function vaultStatus(){
  $('vaultInfo').textContent=(paused?'The latest backup could not be saved. Check folder access and available space, then reconnect. ':folder?'Folder · '+folder.name+'. ':supported?'Choose a private folder. ':'Folder access is unavailable here. Try desktop Chrome or Edge, or download a backup below. ')+(folder||supported?'ParcelPilot updates one JSON file per day after changes while open. Earlier days stay in the folder. ':'')+(last?'Last saved '+new Date(last).toLocaleString():'')
  $('vaultButtons').innerHTML=folder?button(paused?'connectBackup':'writeBackup',paused?'Reconnect folder':'Back up now','primary wide')+button('stopBackup','Turn off automatic backups','wide'):supported?button('connectBackup','Choose backup folder','primary wide'):''
 }
-function vaultStore(value){
+function vaultStore(value,key='auto'){
  return new Promise((resolve,reject)=>{
  const req=indexedDB.open('parcelpilot-folders',1)
  req.onupgradeneeded=()=>req.result.createObjectStore('handles')
@@ -114,7 +114,7 @@ function vaultStore(value){
  const store=req.result
  try{
  const tx=store.transaction('handles',value===undefined?'readonly':'readwrite'),table=tx.objectStore('handles')
- const op=value===undefined?table.get('auto'):value?table.put(value,'auto'):table.delete('auto')
+ const op=value===undefined?table.get(key):value?table.put(value,key):table.delete(key)
  tx.oncomplete=()=>resolve(op.result)
  tx.onabort=()=>reject(tx.error)
  }catch(e){reject(e)}finally{store.close()}
