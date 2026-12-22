@@ -1,5 +1,5 @@
 // The first two declarations are refreshed by version-assets.py.
-const revision = '9460c7652ba2ab3aab51'
+const revision = '4ef8b383fae468c0649a'
 const files = {
   "analytics.css?v=a69a590f230e": "sha256-pppZDyMOm6uKkmabuULjyzaoiuCZeiwgaDs1eYCMAdI=",
   "analytics.js?v=50b3ed8f85cd": "sha256-ULPtj4XNteqQYSdnQcmm2/1axFI0axgdJDOBRnDodZk=",
@@ -8,13 +8,13 @@ const files = {
   "art.js?v=6e7236a72fed": "sha256-bnI2py/tqR4JEkV6Uocz6Gb8GvLjW6HRqDhiqKoSIpU=",
   "backups.js?v=1d4ec8e9eee5": "sha256-HU7I6e7l9TaaK94vM2MykSvlZxJQoNucU4ZESIKPSUo=",
   "boosts.js?v=3d4302f785d1": "sha256-PUMC94XR0efYYh2gVxUa2mU+shJl9pd1btV5zoi+1Is=",
-  "drive.js?v=97a3cd107dc0": "sha256-l6PNEH3AKXEQ0iyscVRUKakJfaSrTNchv2ano+0mHrs=",
+  "drive.js?v=184c6b85c14a": "sha256-GExrhcFKXax4uaTD03lFmt0lVuvA49VLmgaues1JHXQ=",
   "goals.js?v=62974d9fd686": "sha256-YpdNn9aGLlczzcucx6qyKDY39MmD/P77inIieflV5/E=",
   "icon-192.png": "sha256-DWNdSE+kRj9xlY+vQ54SFq9vuw+gC2e1O+/Z/l/HaYA=",
   "icon-512.png": "sha256-d9AYo0t/L2esXcMNZ9geXcbKAlF/MjOXvCyrANIjujs=",
   "icon-maskable.png": "sha256-0NCPNlPuShqTrvPER90ztxDEMx2qESpn3eAYbTxSVag=",
   "income.js?v=7313eb4a2d48": "sha256-cxPrSi1IoVTQwzVsHGvRNLZX1nvtzvBb75W4isgv/Go=",
-  "index.html": "sha256-CM46wgepQWVpLxJVnq1uI8DfpaATD8YsNc7/lWUMmP8=",
+  "index.html": "sha256-jFR8Ny3sN3huTteVkPxLqN0Jm0qjSLoeBkUfcFaoyFU=",
   "insights.css?v=33268926d7e2": "sha256-MyaJJtfia/lFhD3o4r8hjsU5SQo2gI6/uWH8pWUdlNs=",
   "insights.js?v=8d1d440d7e34": "sha256-jR1EDX40tvDMyil/fy2buJaXgQvtQ3h+0tqgDq+PhPM=",
   "interface.css?v=e87bf6cdaa09": "sha256-6Hv2zaoJhe8xKqmPgdfHASU64sVCKiq8aQykbjp1dso=",
