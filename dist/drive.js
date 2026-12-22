@@ -12,7 +12,7 @@ const driveSync=(()=>{
   if(d.role==='phone'&&uuid(d.base))return d
   return null
  }
- let folder,baseline,timer,interval,busy=false,review,status='',problem=false
+ let folder,baseline,timer,interval,busy=false,review,macConflict=false,status='',problem=false
  const desktop=()=>typeof window.showDirectoryPicker==='function'&&window.isSecureContext
  const stamp=t=>new Date(t).toLocaleString()
  function report(text,warn=false){
@@ -24,6 +24,7 @@ const driveSync=(()=>{
    alert.textContent=warn?'iCloud Drive · '+text+' ›':''
   }
   if($('driveReview'))$('driveReview').hidden=!review
+  if($('driveMacReview'))$('driveMacReview').hidden=!macConflict
  }
  // Accrual, tab navigation and reopening the PWA are not independent edits.
  // Balance corrections have a reading, event, payout or conversion record.
@@ -62,7 +63,11 @@ const driveSync=(()=>{
   let entry
   try{entry=await handle.getFileHandle(name)}
   catch(e){if(e.name==='NotFoundError')return null;throw e}
-  return readFile(await entry.getFile(),role)
+  const file=await entry.getFile()
+  if(role!=='mac')return readFile(file,role)
+  if(file.size>limit)throw Error()
+  const source=await file.text()
+  return {...unpack(source,role),source}
  }
  function decision(d,phone){
   if(!phone||phone.id===d.seen||phone.id===d.id)return 'ignore'
@@ -100,23 +105,44 @@ const driveSync=(()=>{
  function ready(){
   return !modal.open&&!document.activeElement?.matches('input,select,textarea,[contenteditable=true]')
  }
- async function check(){
+ function conflict(d,mac){
+  return mac&&(d?.role!=='mac'||mac.base!==d.link||![d.id,d.published].includes(mac.id))
+ }
+ async function check(manual=false){
   const d=state(),handle=folder
-  if(!handle||d?.role!=='mac'||busy||storageBlocked||document.hidden)return
+  const panel=manual&&$('driveStatus')
+  if(busy||document.hidden||modal.open&&$('driveMacFail')){
+   if(panel)report('A folder check is already in progress.')
+   return
+  }
+  if(!handle||d?.role!=='mac'||storageBlocked){
+   if(panel)report(storageBlocked?'Sync paused. Check browser storage.':'Reconnect your sync folder to check for updates.',true)
+   return
+  }
+  const checking='Checking folder…'
+  if(panel)report(checking)
   const id=d.id
   // A local save or another tab may change the revision while Files is reading.
   const current=()=>handle===folder&&state()===d&&id===d.id&&
    JSON.parse(localStorage.getItem(storage))?.drive?.id===id
   busy=true
   try{
-   if(await handle.queryPermission({mode:'readwrite'})!=='granted')throw Error()
-   const phone=await readFolder(handle,phoneName,'phone')
-   const mac=await readFolder(handle,macName,'mac')
-   if(!current())return
-   if(mac&&(mac.base!==d.link||mac.id!==d.published&&mac.id!==id)){
-    report('Mac file changed elsewhere. Choose a separate folder.',true)
+   const permission=manual&&handle.requestPermission?'requestPermission':'queryPermission'
+   if(await handle[permission]({mode:'readwrite'})!=='granted'){
+    report('Sync paused. Reconnect folder and allow read and write access.',true)
     return
    }
+   const mac=await readFolder(handle,macName,'mac')
+   if(!current())return
+   macConflict=!!conflict(d,mac)
+   if(macConflict){
+    review=null
+    report('Mac file changed elsewhere. Review both copies before syncing.',true)
+    if(panel?.isConnected&&modal.open)compareMac(handle,mac)
+    return
+   }
+   const phone=await readFolder(handle,phoneName,'phone')
+   if(!current())return
    const action=decision(d,phone)
    if(action!=='ignore'){
     if(action==='apply'&&ready()&&baseline===signature()){
@@ -136,7 +162,21 @@ const driveSync=(()=>{
     try{
      await stream.write(text)
      if(!current()){await stream.abort();return}
+     const latest=await file.getFile()
+     if(latest.size>limit||await latest.text()!==(mac?.source??'')){
+      await stream.abort()
+      report('Mac file changed during sync. Check now to review it.',true)
+      return
+     }
+     if(!current()){await stream.abort();return}
      await stream.close()
+     // A save during close belongs to the next write. Remember this one too.
+     if(handle===folder&&state()===d&&id!==d.id&&JSON.parse(localStorage.getItem(storage))?.drive?.id===d.id){
+      persist({...db,drive:{...d,published:id}})
+      schedule()
+      report('Saving newer browser changes…')
+      return
+     }
     }catch(e){await stream.abort().catch(()=>{});throw e}
    }
    if(!current())return
@@ -144,7 +184,10 @@ const driveSync=(()=>{
    report('Folder checked '+stamp(Date.now())+' · '+handle.name)
   }catch{
    if(handle===folder)report('Sync paused. Check folder access, files and available space.',true)
-  }finally{busy=false}
+  }finally{
+   busy=false
+   if(panel&&status===checking)report('Players changed during the check. Check again.',true)
+  }
  }
  function start(){
   const d=state()
@@ -153,9 +196,10 @@ const driveSync=(()=>{
    interval=setInterval(check,30000)
    modal.addEventListener('close',()=>{if(review&&folder&&!modal.open)schedule()})
    document.addEventListener('visibilitychange',()=>{if(!document.hidden)check()})
-   window.addEventListener('focus',()=>{if(folder)schedule()})
+   window.addEventListener('focus',()=>{if(folder&&!busy)schedule()})
   }
-  if(d?.role!=='mac'){folder=null;review=null;return}
+  folder=null;review=null;macConflict=false
+  if(d?.role!=='mac')return
   if(storageBlocked)return
   vaultStore(undefined,'drive').then(info=>{
    if(state()!==d)return
@@ -166,14 +210,21 @@ const driveSync=(()=>{
  }
  async function connect(){
   const panel=$('driveStatus')
+  if(busy)return report('A folder check is in progress. Try again when it finishes.')
+  if(storageBlocked)return report('Sync paused. Check browser storage.',true)
+  if(!desktop())return report('Open ParcelPilot in Chrome or Edge on your Mac to choose a folder.',true)
+  clearTimeout(timer)
+  busy=true
   try{
-   if(storageBlocked)throw Error()
+   report('Choose a folder in Finder…')
    const handle=await window.showDirectoryPicker({mode:'readwrite',id:'parcelpilot-sync'})
+   report('Reading '+handle.name+'…')
    const mac=await readFolder(handle,macName,'mac')
    const d=state()
    if(!panel?.isConnected||!modal.open)return
-   if(mac&&(!d||d.role!=='mac'||mac.base!==d.link||![d.id,d.published].includes(mac.id))){
-    report('This folder already has a Mac file. Choose a new folder to preserve it.',true)
+   if(conflict(d,mac)){
+    report('This folder has a different Mac file. Reconnect to review it again.',true)
+    compareMac(handle,mac)
     return
    }
    const link=d?.role==='mac'?d.link:fresh()
@@ -181,18 +232,21 @@ const driveSync=(()=>{
    await vaultStore({id:link,folder:handle},'drive')
    if(!panel.isConnected||!modal.open||state()!==d)return
    persist({...db,drive})
-   folder=handle;review=null
+   folder=handle;review=null;macConflict=false
    report('Checking folder…')
    modal.close();open()
-   await check()
-  }catch(e){if(e.name!=='AbortError')report('Could not connect. Choose a writable private folder.',true)}
+  }catch(e){
+   report(e.name==='AbortError'?'Folder selection canceled. Connection unchanged.':'Could not connect. Check folder access and '+macName+'.',e.name!=='AbortError')
+   return
+  }finally{busy=false}
+  await check(true)
  }
  function disconnect(){
   try{
    const {drive,...rest}=db
    persist(rest)
    clearTimeout(timer)
-   folder=null;review=null
+   folder=null;review=null;macConflict=false
    vaultStore(null,'drive').catch(()=>{})
    report('Disconnected. Files remain in iCloud Drive.')
    modal.close();open()
@@ -201,6 +255,60 @@ const driveSync=(()=>{
  function summary(data){
   return data.users.map((u,i)=>row(esc(u.name)+(i===data.active?' · active':''),
    fmt(u.c+u.r+u.e+u.l)+' parcels · '+fmt(u.ab)+' AB')).join('')
+ }
+ function compareMac(handle,mac){
+  const d=state(),id=d?.id,stored=localStorage.getItem(storage),profile=signature()
+  show('Review Mac file','<h3>Folder · '+esc(handle.name)+'</h3><p>'+stamp(mac.created)+'</p>'+summary(mac)+
+   '<h3>This browser</h3>'+summary(db)+
+   '<p>Choose which copy to keep. It replaces all players, history and settings in the other copy. You can recover the previous copy from iCloud Drive sync.</p>'+
+   button('allBackup',icon('save')+'Download current players first','settingsRow')+
+   '<p id="driveMacFail" role="alert"></p>'+
+   '<button type="button" id="driveUseFolder" class="primary wide">Use folder copy</button>'+
+   '<button type="button" id="driveUseBrowser" class="soft wide">Use browser copy</button>',null,null,'driveSheet')
+  const fail=$('driveMacFail')
+  const choose=async keepBrowser=>{
+   if(busy)return
+   busy=true
+   fail.textContent='Checking copies…'
+   try{
+    const current=()=>fail.isConnected&&modal.open&&state()===d&&state()?.id===id&&
+     localStorage.getItem(storage)===stored&&signature()===profile
+    const phone=await readFolder(handle,phoneName,'phone')
+    const latest=await readFolder(handle,macName,'mac')
+    if(!current()||latest?.source!==mac.source){
+     fail.textContent='A copy changed. Go back and review both copies again.'
+     return
+    }
+    const drive={role:'mac',link:mac.base,published:mac.id,id:keepBrowser?fresh():mac.id,last:Date.now()}
+    if(d?.link===mac.base&&d.seen)drive.seen=d.seen
+    // An existing phone reply must not immediately replace the user's choice
+    // and the just-saved recovery snapshot. Require separate review.
+    if(decision(drive,phone)==='apply')drive.id=fresh()
+    if(keepBrowser){
+     pack('mac',drive.id,drive.link)
+     const prior=JSON.stringify({app:'ParcelPilot',version:3,created:mac.created,active:mac.active,users:mac.users})
+     parseBackup(prior)
+     localStorage.setItem(undo,prior)
+    }
+    if(handle!==folder)await vaultStore({id:mac.base,folder:handle},'drive')
+    if(!current()){
+     fail.textContent='Browser data changed. Go back and review both copies again.'
+     return
+    }
+    if(keepBrowser)persist({...db,drive})
+    else persist({active:mac.active,users:mac.users,drive},true)
+    folder=handle;review=null;macConflict=false
+    report(keepBrowser?'Browser copy queued for sync.':'Loaded the folder copy.')
+    modal.close()
+    toast(keepBrowser?'Kept browser players':'Loaded folder players')
+   }catch{
+    fail.textContent='Could not save the selection. Check folder access and available browser storage.'
+    return
+   }finally{busy=false}
+   await check()
+  }
+  $('driveUseFolder').onclick=()=>choose(false)
+  $('driveUseBrowser').onclick=()=>choose(true)
  }
  function compare(data,recover=false){
   const mac=state()?.role==='mac',id=state()?.id
@@ -265,6 +373,7 @@ const driveSync=(()=>{
    '<p>Choose a private iCloud Drive folder in Finder. Keep ParcelPilot open to write <b>'+macName+'</b> and check for iPhone changes every 30 seconds.</p>':
    '<p>Open <b>'+macName+'</b> from your iCloud Drive folder before editing. After editing, save <b>'+phoneName+'</b> in the same folder and choose Replace.</p>'
   const controls=mode?
+   '<button type="button" id="driveMacReview" class="soft wide" hidden>Review Mac file</button>'+
    '<button type="button" id="driveConnect" class="'+(mac?'soft':'primary')+' wide">'+(mac?'Reconnect folder':'Choose iCloud Drive folder')+'</button>'+
    (mac?'<button type="button" id="driveCheck" class="primary wide">Check now</button><button type="button" id="driveReview" class="soft wide" hidden>Review iPhone update</button>':''):
    '<label class="driveOpen primary wide">'+icon('load')+'Open from Files<input type="file" id="driveFile"></label>'+
@@ -280,7 +389,8 @@ const driveSync=(()=>{
    (d?'<button type="button" id="driveStop" class="settingsRow">Disconnect this device</button>':''),null,null,'driveSheet')
   report(status||(d?.last?'Last update '+stamp(d.last):mode?'Use Chrome or Edge on your Mac.':'Start on your Mac in Chrome or Edge.'),problem)
   if($('driveConnect'))$('driveConnect').onclick=connect
-  if($('driveCheck'))$('driveCheck').onclick=()=>{if(!folder)return report('Reconnect your sync folder.',true);if(!busy){report('Checking folder…');check()}}
+  if($('driveCheck'))$('driveCheck').onclick=()=>check(true)
+  if($('driveMacReview'))$('driveMacReview').onclick=()=>check(true)
   if($('driveReview'))$('driveReview').onclick=()=>{if(review)compare(review)}
   if($('driveStop'))$('driveStop').onclick=disconnect
   if($('driveUndo'))$('driveUndo').onclick=()=>compare(prior,true)

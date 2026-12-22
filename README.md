@@ -21,7 +21,9 @@ Use **Settings → iCloud Drive sync** on each device. Select a private folder, 
 3. After editing on iPhone, tap **Save to Files**, choose **Save to Files** in the share sheet and save `ParcelPilot-iPhone.txt` in that same folder. Choose **Replace** for an existing reply. The text file contains JSON. If the share sheet is unavailable, move the download there with Files.
 4. Allow time for iCloud Drive to deliver the file. The Mac accepts a reply based on its current revision automatically when no editor is open. If both copies changed, compare them and choose which to keep. Open the updated Mac file on the phone before your next session.
 
-**Recover previous local copy** restores one pre-sync snapshot. Disconnecting stops sync on this device and leaves the files in place. A new connection may require a new folder. The Mac folder permission and daily automatic backups are separate.
+If the Mac file changed elsewhere, choose **Check now** or **Review Mac file**. If access expired, use **Reconnect folder** and select the same folder. Compare the players before choosing **Use folder copy** to load the Mac file or **Use browser copy** to keep this browser’s players and update the file. Close the comparison to leave both copies alone.
+
+**Recover previous local copy** restores the most recent displaced copy, including a folder copy replaced from the browser. Disconnecting stops sync on this device and leaves the files in place. The Mac folder permission and daily automatic backups are separate.
 
 The iPhone PWA needs user interaction to open and save files. The **Use Apple Shortcuts** section on the phone has optional setup instructions for a clipboard shortcut and a Share Sheet shortcut. Use only trusted shortcuts. Copying a backup places the full player list on the clipboard.
 

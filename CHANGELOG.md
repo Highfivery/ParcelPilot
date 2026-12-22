@@ -1,5 +1,10 @@
 # Changelog
 
+## Mac folder recovery
+
+- Fixed Check now and Reconnect folder repeating the same warning when a Mac file changed. Both actions now offer a choice between the folder and browser copies, with recovery for the copy replaced.
+- Added feedback for canceled folder selection and denied access. Fixed a false conflict when saving during a folder write.
+
 ## iCloud Drive sync
 
 - Added an optional Mac folder connection and iPhone Files exchange for all players. The Mac checks for updates while open. iPhone transfers require opening or saving a file.

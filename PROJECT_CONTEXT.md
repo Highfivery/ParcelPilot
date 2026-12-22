@@ -60,6 +60,8 @@ The optional `drive` field in the local envelope contains the device role, curre
 
 The Mac writes only ParcelPilot-Mac.json. The phone explicitly shares ParcelPilot-iPhone.txt. A change in the recorded profiles or active player creates a revision. Elapsed rent alone does not. Automatic receive requires the phone’s base to match, unchanged local storage and no open editor. The previous all-player backup goes in `parcelpilot-before-sync` before replacement. A failed recovery write blocks the exchange. Neither a file write nor opening the share sheet confirms iCloud delivery.
 
+A Mac file with a different link or unknown revision pauses sync. Check now and folder selection open a comparison on demand. Recheck both copies before accepting a choice and save the displaced player list in the same recovery slot. A pending iPhone reply still requires review. Record completed Mac writes even if another local edit arrived while the file was closing.
+
 ## Calculation reference
 
 These are v42 model assumptions. Verify external rules and prices before changing them.
