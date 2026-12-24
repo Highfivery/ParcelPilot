@@ -29,9 +29,13 @@ test('standalone app launches inside its project path with correctly sized icons
 
 function worker(fail = false) {
   const handlers = {}, entries = new Map(), removed = []
-  let active, claimed = false
+  let active, claimed = false, activatedEarly = false
   const self = {
     registration: {scope},
+    skipWaiting() {
+      assert.ok(entries.has(absolute('index.html')))
+      activatedEarly = true
+    },
     clients: {claim() { claimed = true }},
     addEventListener(type, fn) { handlers[type] = fn }
   }
@@ -66,19 +70,21 @@ function worker(fail = false) {
   }
   const request = (path, mode = 'navigate', method = 'GET') =>
     dispatch('fetch', {url:absolute(path), mode, method})
-  return {dispatch, request, entries, removed, claimed: () => claimed}
+  return {dispatch, request, entries, removed, claimed: () => claimed, activatedEarly: () => activatedEarly}
 }
 
 test('offline navigation and every shell asset work without network access', async () => {
   const sw = worker()
   await sw.dispatch('install')
+  assert.equal(sw.activatedEarly(), true)
   await sw.dispatch('activate')
   assert.ok(sw.claimed())
   assert.deepEqual(sw.removed, ['parcelpilot:' + scope + ':old'])
   for (const url of ['', '#reports', 'index.html?source=home#plan']) {
     assert.equal(await sw.request(url), 'index.html')
   }
-  const files = readdirSync(dist).filter(f => !f.startsWith('.') && f !== 'sw.js')
+  const files = readdirSync(dist).filter(f => !f.startsWith('.') && !['sw.js','update.html'].includes(f))
+  assert.equal(sw.request('update.html'), undefined)
   assert.deepEqual([...sw.entries.values()].sort(), files.sort())
   for (const [url, name] of sw.entries) assert.equal(await sw.request(url, 'cors'), name)
   for (const path of ['../', 'private.json', 'https://example.com/', 'sw.js']) {
@@ -91,6 +97,7 @@ test('offline navigation and every shell asset work without network access', asy
 test('an incomplete download rejects installation without claiming clients or deleting caches', async () => {
   const sw = worker(true)
   await assert.rejects(sw.dispatch('install'), /Asset unavailable/)
+  assert.equal(sw.activatedEarly(), false)
   assert.equal(sw.claimed(), false)
   assert.deepEqual(sw.removed, [])
 })
@@ -100,8 +107,8 @@ test('installation uses a single native prompt, provides fallback instructions a
   let prompts = 0, registrations = 0, instructions = '', standalone = false
   const context = {
     window: {addEventListener: (name, fn) => { events[name] = fn }},
-    document: {getElementById: () => null, querySelector: () => null},
-    navigator: {serviceWorker: {async register(url) {
+    document: {getElementById: () => null, querySelector: () => null, addEventListener(){}},
+    navigator: {serviceWorker: {addEventListener(){}, async register(url) {
       assert.equal(absolute(url), absolute('sw.js'))
       registrations++
     }}},
@@ -122,4 +129,61 @@ test('installation uses a single native prompt, provides fallback instructions a
   context.document.getElementById = () => ({})
   assert.doesNotMatch(load().settings(), /Install ParcelPilot/)
   assert.equal(registrations, 1)
+})
+
+test('updated tabs offer a reload without interrupting edits or reloading a failed save',async()=>{
+  const events={}, notice={hidden:true}
+  let reloads=0, failed=false, checks=0, now=0
+  const listen=(name,fn)=>{events[name]=fn}
+  const serviceWorker={controller:null,addEventListener:listen,register:async()=>({
+    update:async()=>{checks++;throw Error('offline')}
+  })}
+  const document={
+    addEventListener:listen, getElementById:id=>id==='updateApp'?notice:null,
+    body:{classList:{contains:()=>failed}}
+  }
+  runInNewContext(read('pwa.js').toString(),{
+    document,window:{addEventListener:listen},navigator:{serviceWorker},
+    location:{reload(){reloads++}},Date:{now:()=>now}
+  })
+  await new Promise(resolve=>setImmediate(resolve))
+  serviceWorker.controller={}
+  events.controllerchange()
+  assert.equal(notice.hidden,true)
+  now=61000
+  events.visibilitychange()
+  events.visibilitychange()
+  assert.equal(checks,1)
+  serviceWorker.controller={}
+  events.controllerchange()
+  assert.equal(notice.hidden,false)
+  assert.equal(reloads,0)
+  failed=true
+  notice.onclick()
+  assert.equal(reloads,0)
+  failed=false
+  notice.onclick()
+  assert.equal(reloads,1)
+})
+
+test('the update link waits for activation and offers a retry on a failed install',async()=>{
+  const script=read('update.html').toString().match(/<script>([^]*?)<\/script>/)[1]
+  for(const state of ['activated','redundant']){
+    const progress={}, openApp={hidden:false,href:'./'}
+    let change
+    const installing={state:'installing',addEventListener(type,fn){change=fn}}
+    const serviceWorker={register:async()=>({installing,active:{state:'activated'}})}
+    runInNewContext(script,{
+      navigator:{serviceWorker},setTimeout(){},
+      document:{getElementById:id=>({progress,openApp})[id]}
+    })
+    await new Promise(resolve=>setImmediate(resolve))
+    assert.equal(openApp.hidden,true)
+    installing.state=state
+    change()
+    await new Promise(resolve=>setImmediate(resolve))
+    assert.equal(openApp.hidden,false)
+    assert.equal(openApp.href,state==='activated'?'./':'./update.html')
+    assert.match(progress.textContent,state==='activated'?/up to date/:/try again/)
+  }
 })

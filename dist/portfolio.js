@@ -18,7 +18,7 @@ function ticker(){
  accrue()
  const x=boostStats(),key=[s.anchor,x.active&&x.active.end-Date.now()>(capHours()-1)*HOUR,x.active?.super,x.active?.end,x.auto,Math.floor(Date.now()/60000)].join()
  let boundary=false
- if(page===11&&reportTab===2&&!modal.open)for(const el of view.querySelectorAll('[data-event-start]')){
+ if((page===0||page===11&&reportTab===2)&&!modal.open)for(const el of view.querySelectorAll('[data-event-start]')){
  const next=eventClock(+el.dataset.eventStart,+el.dataset.eventEnd)
  if(next.split(' ')[0]!==el.textContent.split(' ')[0])boundary=true
  el.textContent=next

@@ -1,6 +1,6 @@
 'use strict'
 const reportRoutes=['reports','health','events','renewals','leaderboard']
-const reportTitles=['Monthly report','Data health','50× planner','Subscriptions','Leaderboard']
+const reportTitles=['Monthly report','Data health','Upcoming events','Subscriptions','Leaderboard']
 let reportTab=0,reportMonth=0
 function insightsLinks(){
  return '<div class="reportLinks">'+reportTitles.map((x,i)=>button('report:'+i,icon(['calendar','check','bolt','coin','stats'][i])+x,'soft')).join('')+'</div>'
@@ -8,7 +8,10 @@ function insightsLinks(){
 const reportStat=(label,value,detail='')=>'<div><small>'+label+'</small><b>'+value+'</b><small>'+detail+'</small></div>'
 const reportGrid=body=>'<div class="reportStats">'+body+'</div>'
 function reportHome(){
- return '<div class="reports"><div class="reportTabs">'+segments('report',reportTitles,reportTab)+button('page:8',icon('stats')+' Performance ›')+'</div>'+[monthReport,healthCenter,eventPlanner,renewalPage,leaderboard][reportTab]()+'</div>'
+ const tabs='<div class="reportTabs">'+segments('report',reportTitles,reportTab)+button('page:8',icon('stats')+' Performance ›')+'</div>'
+ const compact=[2,4].includes(reportTab)&&typeof matchMedia==='function'&&matchMedia('(max-width:1020px)').matches
+ return '<div class="reports">'+(compact?'<details class="reportMenu"><summary>More reports</summary>'+tabs+'</details>':tabs)+
+  [monthReport,healthCenter,eventPlanner,renewalPage,leaderboard][reportTab]()+'</div>'
 }
 function accuracyData(d){
  if(!d.enough||d.corrected||d.last.at<=d.first.at)return null
@@ -278,8 +281,21 @@ function eventStats(e,now){
  const missedRent=rate*Math.max(0,49*missed-(rates[tier(owned())]-1)*regular/HOUR)
  return {duration,elapsed,logged,possible,need,missed,rate,missedRent}
 }
+function eventShortcut(now=Date.now()){
+ const events=s.events||[]
+ const next=events.find(e=>e.end>now&&e.start<=now)||events.find(e=>e.start>now)||
+  events.filter(e=>!e.end).at(-1)
+ const when=next?'<b data-event-start="'+next.start+'" data-event-end="'+(next.end||'')+'">'+eventClock(next.start,next.end,now)+'</b>':''
+ const title=!next?'No 50× boosts scheduled':next.start>now?'50× boost · '+clockLabel(next.start):
+  next.end?'50× boost live · Ends '+clockLabel(next.end):'Check the game for the 50× end time'
+ return '<div class="eventShortcut">'+button('report:2',icon('calendar')+'<span>Upcoming events<small>'+title+'</small></span>'+when+'<i>›</i>','eventJump')+
+  (!next?button('addEvent','+ Plan event','soft'):'')+'</div>'
+}
 function eventPlanner(){
- const now=Date.now(),events=s.events||[],upcoming=events.filter(e=>e.start>now||e.end>now)
+ const now=Date.now(),events=s.events||[],upcoming=events.filter(e=>e.start>now)
+ const live=events.filter(e=>e.start<=now&&e.end>now)
+ const due=events.filter(e=>!e.end&&e.start<=now).reverse()
+ const pastEvents=events.filter(e=>e.end&&e.end<=now).reverse()
  const renderEvent=e=>{
  if(e.end===null){
  const due=now>=e.start
@@ -296,9 +312,10 @@ function eventPlanner(){
  (!past?'<p>'+(need>0?(possible<e.hours?'Target out of reach. Up to '+prettyH(possible)+' total remains possible. ':'')+prettyH(Math.min(need,duration-elapsed))+' to cover · about '+Math.ceil(Math.min(extra,duration-elapsed))+' more one-hour ads allowing for queued time. Stack limit '+capHours()+'h.':'Target met.')+'</p>':'')+
  button(current?'boostSpecial':'boostHistory',current?'Log 50× time':'Boost history','soft wide'),button('editEvent:'+events.indexOf(e),'Edit'))
  }
- return reportHero('Super Rent Boost',upcoming.length?upcoming.length+' scheduled':events.some(e=>e.end===null)?'Confirm the end time':'Plan your next 50× window','Paste the game countdown or enter local dates. Reminders use boost alerts while ParcelPilot is running.',button('addEvent','+ Plan event','soft'))+
- '<div class="grid equal">'+upcoming.map(renderEvent).join('')+events.filter(e=>e.end===null&&e.start<=now).reverse().map(renderEvent).join('')+card('How to track events','<p>Watch ads in the game, then log each hour. Use a 50× override for time already on your queue. Only logged 50× time counts here.</p><small>Amounts use your current holdings and passport throughout the window. Scheduled windows do not affect rent or forecast rates.</small>'+button('boostSpecial','Log a 50× boost','primary wide')+button('alerts','Reminder settings','wide'))+
- events.filter(e=>e.end!==null&&e.end<=now).reverse().map(renderEvent).join('')+'</div>'
+ const heading=live.length?'50× boost in progress':upcoming.length?'Next boost · '+clockLabel(upcoming[0].start):due.length?'Confirm the end time':'No upcoming events yet'
+ return reportHero('Super Rent Boost',heading,'Your saved events in local time. Add the countdown or dates from Atlas Earth. Reminders work while ParcelPilot is open.',button('addEvent','+ Plan event','soft'))+
+ '<div class="grid equal">'+[...live,...upcoming,...due].map(renderEvent).join('')+card('How to track events','<p>Watch ads in the game, then log each hour. Use a 50× override for time already on your queue. Only logged 50× time counts here.</p><small>Amounts use your current holdings and passport throughout the window. Scheduled windows do not affect rent or forecast rates.</small>'+button('boostSpecial','Log a 50× boost','primary wide')+button('alerts','Reminder settings','wide'))+
+ '</div>'+(pastEvents.length?'<details class="fold pastEvents"><summary>Past events ('+pastEvents.length+')</summary><div class="grid equal">'+pastEvents.map(renderEvent).join('')+'</div></details>':'')
 }
 function openReport(i){
  if(modal.open)modal.close()

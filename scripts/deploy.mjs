@@ -10,7 +10,7 @@ if (git('branch', '--show-current') !== 'main' || git('status', '--porcelain')) 
 const source = git('rev-parse', 'HEAD')
 const tree = git('rev-parse', source + ':dist')
 const files = git('ls-tree', '-r', tree).split('\n')
-if (!files.every(line => /^100644 blob [0-9a-f]+\t(index\.html|\.nojekyll|manifest\.webmanifest|(icon-192|icon-512|icon-maskable|apple-touch-icon)\.png|[\w-]+\.(css|js))$/.test(line))
+if (!files.every(line => /^100644 blob [0-9a-f]+\t((index|update)\.html|\.nojekyll|manifest\.webmanifest|(icon-192|icon-512|icon-maskable|apple-touch-icon)\.png|[\w-]+\.(css|js))$/.test(line))
     || !files.some(line => line.endsWith('\t.nojekyll'))) {
   throw new Error('Review dist for unexpected files, links or a missing .nojekyll marker.')
 }

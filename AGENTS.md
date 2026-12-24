@@ -4,7 +4,7 @@
 
 - Read PROJECT_CONTEXT.md and README.md. Check the working directory and `git status -sb`. Preserve local changes.
 - Keep private history, hosting configuration and credentials outside the public repository. Never merge old deployment branches or publish private tags. Use only synthetic profiles and test fixtures.
-- Keep source publication separate from hosting. See docs/RELEASE.md. Obtain explicit authorization before any push, deployment or visibility change.
+- After testing each requested change, publish the reviewed source to Highfivery/ParcelPilot on main and the matching dist tree to the existing GitHub Pages site on gh-pages. The maintainer has approved both steps for future releases unless they request a hold. Follow docs/RELEASE.md and verify the live result. Ask separately before changing visibility or hosting destinations.
 
 ## Implementation
 

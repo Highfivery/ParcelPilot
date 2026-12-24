@@ -94,6 +94,73 @@ async function run(){
  assert.doesNotMatch(duelPanel(...rankedPlayers(12,0,0)),/NaN|Infinity|undefined/)
  console.log('Passed leaderboard history, backups, timing, stable boost inference and overtake projections')
  delete s.rivals
+ {
+ const original=s
+ s={...make('Active'),c:150,ab:600,b:101,forecastSource:'custom',h:24,srb:0,total:12}
+ assert.match(eventShortcut(now),/No 50× boosts scheduled/)
+ assert.match(dailyLinks(),/Upcoming events/)
+ assert.match(eventShortcut(now),/data-act="addEvent"/)
+ s.events=[{start:now-3*DAY,end:now-DAY,hours:4},e,pending]
+ assert.match(eventShortcut(now),/Ends in 1h 0m 0s/)
+ assert.match(eventShortcut(now+HOUR),/Check the game/)
+ assert.match(eventPlanner(),/Past events \(1\)/)
+ s.events=[pending]
+ assert.match(eventShortcut(now),/Starts in 0h 5m 0s/)
+ for(const index of [2,4]){
+  reportTab=index
+  const nav=primaryNav(11,true)
+  assert.equal(nav.match(/class="active"/g).length,1)
+  assert(nav.includes('class="active" data-act="report:'+index+'"'))
+ }
+ reportTab=0
+ assert.match(leaderboard(),/Start your leaderboard/)
+ const rival={...other,name:'<First>',c:150,r:0,e:0,l:0,passport:25}
+ s.rivals=readRivals([rival,{...other,name:'Ahead',c:300,total:40}])
+ const board=boardPosition(rankedPlayers(24,0,1))
+ assert.equal(board.rank(board.me),2)
+ assert.equal(board.rank(board.valid[2]),2)
+ assert.equal(board.opponent.name,'Ahead')
+ assert.equal(boardGap(board.valid[2],board.me,1),'Tied with you')
+ assert.equal(boardPosition(rankedPlayers(24,0,4)).valid.length,0)
+ assert.equal(boardPosition(rankedPlayers(24,0,2)).valid.length,2)
+ assert.match(leaderboard(),/Compare with me/)
+ const target=annual(0,0,24,0)/365*1.005
+ const plan=catchUpPlan(target,24,0)
+ assert.equal(plan.hours,null)
+ assert(plan.assets.p>1)
+ assert(annual(plan.assets.p,0,24,0)/365>=target)
+ for(let j=0;j<plan.assets.p;j++)assert(annual(j,0,24,0)/365<target)
+ const extra=catchUpPlan(annual(0,0,12.25,0)/365-.0000001,10,0)
+ assert.equal(extra.hours,12.25)
+ assert.equal(catchUpPlan(0,0,0),null)
+ s.readings=[{at:now-10*DAY,total:6},{at:now-2*DAY,total:11},{at:now,total:12}]
+ s.rivals=[series,{...other,name:'Missing'}]
+ for(boardSort=0;boardSort<boardMetrics.length;boardSort++){
+  for(boardMode=0;boardMode<3;boardMode++){
+   const {h,event}=boardSchedule(boardMode),players=rankedPlayers(h,event,boardSort)
+   const me=players.find(p=>p.id<0),tracked=players.find(p=>p.id===0),unknown=players.find(p=>p.id===1)
+   assert.equal(recentPace(me).pace,.5)
+   assert.equal(recentPace(unknown),null)
+   assert.doesNotMatch(leaderboard(),/NaN|Infinity|undefined|<Guest>/)
+   const parts=rentDrivers(me,tracked),reverse=rentDrivers(tracked,me)
+   assert(Math.abs(sum(parts,x=>x.value)-(me.day-tracked.day)*365)<1e-8)
+   parts.forEach((x,j)=>assert(Math.abs(x.value+reverse[j].value)<1e-8))
+   assert.match(duelPanel(me,tracked,1),/Rent gained since first reading/)
+   assert.match(duelPanel(me,tracked,2,boardMode,365,true),/Day 365/)
+   assert.match(duelPanel(me,unknown,2),/Add a lifetime rent reading/)
+   assert.doesNotMatch(duelPanel(tracked,unknown),/How to match/)
+   for(const tab of [0,1,2])assert.doesNotMatch(duelPanel(me,tracked,tab),/NaN|Infinity|undefined|<Guest>/)
+  }
+ }
+ boardSort=boardMode=0
+ s.c=0
+ const blank=rankedPlayers(24,0,5).find(p=>p.id<0)
+ assert.equal(blank.score,-1)
+ assert.equal(blank.eff,null)
+ assert.doesNotMatch(duelPanel(blank,rankedPlayers(24,0,5)[0]),/NaN|Infinity|undefined/)
+ s=original
+ console.log('Passed event discovery, tied ranks, rent drivers, tier crossings, growth, race and missing data')
+ }
  s.logs=[31,65].map(days=>({club:0,date:dateKey(dayNo(today())-days),price:50,ab:3000}))
  assert(renewalData(0).worth)
  s.logs[0].ab=0

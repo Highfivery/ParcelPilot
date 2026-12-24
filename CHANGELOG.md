@@ -1,5 +1,16 @@
 # Changelog
 
+## Upcoming events and leaderboard
+
+- Added direct navigation, a live Overview countdown and a separate past events list for planned 50× boosts.
+- Added differences versus the active profile, per-parcel ranking, snapshot age, fastest measured pace and projected overtakes.
+- Expanded head-to-head comparisons with annual rent drivers, catch-up scenarios, recent growth, parcel mix and 30-, 90- and 365-day projections.
+
+## Offline app updates
+
+- Fixed older offline versions hiding the Mac folder recovery controls while another tab was open. Updated app files can activate as soon as the download passes verification.
+- Added a direct update page for older installations and a reload prompt for future releases. Open editors stay in place until you reload.
+
 ## Mac folder recovery
 
 - Fixed Check now and Reconnect folder repeating the same warning when a Mac file changed. Both actions now offer a choice between the folder and browser copies, with recovery for the copy replaced.

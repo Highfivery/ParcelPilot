@@ -155,7 +155,7 @@ function boostPanel(){
  <small>${v?'Ends '+endLabel(v.end)+' · '+stackLength(v.end-v.start)+' stacked':'Each ad adds 1 hour · '+cap+'h limit'}</small>
  </div></div>
  <div class="dialStats">${metrics}</div>
- <div class="dialActions">${full?'<button class="soft" disabled>Next ad at '+endLabel(v.end-(cap-1)*HOUR)+'</button>':button('stackAd','+1h · Log ad','primary')}${button('boostSpecial','50× event','soft')}${button('boostDetails',icon('settings')+' Estimates')}</div>`,'<span>'+button('report:2','50× planner')+button('boostHistory','History')+'</span>','boostCard')
+ <div class="dialActions">${full?'<button class="soft" disabled>Next ad at '+endLabel(v.end-(cap-1)*HOUR)+'</button>':button('stackAd','+1h · Log ad','primary')}${button('boostSpecial','50× event','soft')}${button('boostDetails',icon('settings')+' Estimates')}</div>`,'<span>'+button('report:2','Upcoming events')+button('boostHistory','History')+'</span>','boostCard')
 }
 function loggedDescription(x){
  if(!x.total)return 'No elapsed boost time in the last 7 days. Logged uses 0h until time accrues.'

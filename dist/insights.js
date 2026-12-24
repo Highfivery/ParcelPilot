@@ -18,7 +18,7 @@ function importInsights(m,u){
  if(u.alerts)m.alerts=alertPrefs(u.alerts)
 }
 function dailyLinks(){
- return '<div class="dailyLinks">'+button('page:9',icon('calendar')+'<span>Daily check-in<small>'+(checkedToday()?'Wallet saved today':'Log today’s balances')+'</small></span>','jump')+button('page:8',icon('stats')+'<span>Performance<small>Rent, boosts & cash</small></span>','jump')+button('report:0',icon('calendar')+'<span>Reports<small>Monthly progress & health</small></span>','jump')+button('report:4',icon('stats')+'<span>Leaderboard<small>Compare players</small></span>','jump')+'</div>'
+ return '<div class="dailyLinks">'+button('page:9',icon('calendar')+'<span>Daily check-in<small>'+(checkedToday()?'Wallet saved today':'Log today’s balances')+'</small></span>','jump')+button('page:8',icon('stats')+'<span>Performance<small>Rent, boosts & cash</small></span>','jump')+button('report:0',icon('calendar')+'<span>Reports<small>Monthly progress & health</small></span>','jump')+button('report:4',icon('stats')+'<span>Leaderboard<small>Compare players</small></span>','jump')+'</div>'+eventShortcut()
 }
 function dailyHub(){
  const date=today(),todayRead=(s.readings||[]).some(r=>localDay(r.at)===date),done=checkedToday()

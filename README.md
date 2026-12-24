@@ -8,7 +8,7 @@ ParcelPilot is a browser-based companion for Atlas Earth. Track a parcel portfol
 
 Open the [public app](https://highfivery.github.io/ParcelPilot/) online and choose **Settings → Install ParcelPilot**. Follow the browser prompt or the on-screen instructions. On iPhone or iPad, use Safari’s **Share → Add to Home Screen**.
 
-Launch the installed app online once. Reopen **Settings** and look for **Available offline** before disconnecting. To pick up a new release, open the app online, close all ParcelPilot tabs and windows, then reopen it. If your device clears site data, reconnect to download the app files and use a private backup to restore your players.
+Launch the installed app online once. Reopen **Settings** and look for **Available offline** before disconnecting. When **Update ready** appears, finish saving your edits and select **Reload ParcelPilot**. If an older version stays open, use [Update ParcelPilot](https://highfivery.github.io/ParcelPilot/update.html) in the same browser profile, then reload any other open app windows. Keep your site data to preserve local players. If your device clears site data, reconnect to download the app files and use a private backup to restore your players.
 
 Back up your players before installing. Some devices give the installed app separate storage. If it opens with a blank player, restore your export there.
 
@@ -26,6 +26,16 @@ If the Mac file changed elsewhere, choose **Check now** or **Review Mac file**. 
 **Recover previous local copy** restores the most recent displaced copy, including a folder copy replaced from the browser. Disconnecting stops sync on this device and leaves the files in place. The Mac folder permission and daily automatic backups are separate.
 
 The iPhone PWA needs user interaction to open and save files. The **Use Apple Shortcuts** section on the phone has optional setup instructions for a clipboard shortcut and a Share Sheet shortcut. Use only trusted shortcuts. Copying a backup places the full player list on the clipboard.
+
+## Events and leaderboard
+
+**Overview → Upcoming events** shows the next saved 50× boost and a live countdown. Choose **Plan event** to enter the in-game countdown or local dates. You can save the start alone and add an end later. ParcelPilot uses your saved schedule and has no automatic event feed.
+
+**Overview → Leaderboard** ranks the active profile and players you track manually or by screenshot. Choose **Compare with me** on any rival or **Head-to-head** to select two players. Desktop users can also open both pages from the sidebar.
+
+- **Compare** explains differences in forecast rent by parcel count, rarity, passport and tier. If you trail, it models a purchase mix and tests whether more boost time alone could catch up.
+- **Growth** compares lifetime readings, recent pace and snapshot history. Measured rates require at least 24 hours of nondecreasing readings. Each player’s history can span different dates.
+- **Race** estimates when lifetime totals could cross. Switch between a shared forecast and measured rates to see how the outcome changes over 30, 90 or 365 days. Estimates assume constant rates and unchanged holdings.
 
 ## Run locally
 
