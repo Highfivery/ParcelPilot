@@ -13,22 +13,32 @@ function boostQueue(logs){
  })
 }
 const stackLength=ms=>{
- const mins=Math.round(ms/60000),h=Math.floor(mins/60),m=mins%60
- return [h?h+'h':'',m?m+'m':''].filter(Boolean).join(' ')||'0m'
+ if(ms>0&&ms<1000)return 'Under 1s'
+ const mins=Math.floor(ms/60000),h=Math.floor(mins/60),m=mins%60,sec=Math.floor(ms%60000/1000)
+ return [h?h+'h':'',m?m+'m':'',sec?sec+'s':''].filter(Boolean).join(' ')||'0m'
 }
 function boostDraft(f,index,now){
  const old=s.boosts[index]
  const start=f.stack?now:old&&f.start===localInput(old.start)?old.start:+new Date(f.start)
- const x={start,end:start+Number(f.minutes)*60000,super:f.kind==='special',overlay:!!f.overlay}
+ // Preserve explicit entries from older versions unless the user converts one.
+ const x={start,end:start+Number(f.minutes)*60000,super:!!old?.super&&!f.automatic,overlay:!!old?.overlay}
  const logs=s.boosts.slice(),i=old?index:logs.length
  logs[i]=x
  const q=boostQueue(logs).find(v=>v.i===i)
- const session=sessionAt(spans(logs),now)
- return {logs,x,q,session}
+ const intervals=spans(logs),session=sessionAt(intervals,now)
+ return {logs,x,q,session,intervals}
 }
-function spans(logs){
+// Atlas Earth's published estimate for an SRB. Keep an unknown end editable
+// and never let an inferred window run into another scheduled event.
+const assumedEventHours=32
+function eventWindows(events=s.events||[]){
+ return events.map((e,i)=>({...e,i,estimated:e.end===null,
+  end:e.end??Math.min(e.start+assumedEventHours*HOUR,events[i+1]?.start??Infinity)}))
+}
+function spans(logs,windows=eventWindows()){
  const changes=[]
  for(const x of boostQueue(logs)){changes.push([x.start,1,x.super,x.overlay],[x.end,-1,x.super,x.overlay])}
+ for(const e of windows)changes.push([e.start,1,true,true],[e.end,-1,true,true])
  changes.sort((a,b)=>a[0]-b[0])
  const result=[];let active=0,event=0,prev=0
  for(const [t,d,e,overlay] of changes){
@@ -44,9 +54,12 @@ function spans(logs){
 let boostCache={}
 function boostStats(now=Date.now()){
  const logs=s.boosts||[]
- if(boostCache.logs===logs&&boostCache.sec===Math.floor(now/1000)&&now<boostCache.boundary&&now>=boostCache.checked&&boostCache.source===s.forecastSource&&boostCache.manual===s.manual&&boostCache.base===s.h+'-'+s.srb)return boostCache
- // Log edits replace the array. Reuse the sorted queue while only the clock changes.
- const intervals=boostCache.logs===logs?boostCache.intervals:spans(logs),start=intervals[0]?.start??now,from=Math.max(start,now-7*DAY)
+ const same=boostCache.logs===logs&&boostCache.events===s.events
+ if(same&&boostCache.sec===Math.floor(now/1000)&&now<boostCache.boundary&&now>=boostCache.checked&&boostCache.source===s.forecastSource&&boostCache.manual===s.manual&&boostCache.base===s.h+'-'+s.srb)return boostCache
+ // Edits replace their arrays. Reuse both timelines while only the clock changes.
+ const windows=same?boostCache.windows:eventWindows(),next=windows[firstOverlap(windows,now)]
+ const live=next?.start<=now?next:null
+ const intervals=same?boostCache.intervals:spans(logs,windows),start=intervals[0]?.start??now,from=Math.max(start,now-7*DAY)
  const {total,special}=overlapTotals(intervals,from,now)
  const active=sessionAt(intervals,now)
  // A partial first day counts as one day. Future queued minutes never count.
@@ -54,8 +67,9 @@ function boostStats(now=Date.now()){
  const loggedH=Math.min(24,total/HOUR/days),loggedEvent=Math.min(loggedH*365/12,special/HOUR/days*365/12)
  const auto=s.forecastSource==='logged'
  const h=auto?loggedH:s.h,event=auto?loggedEvent:s.srb
- const boundary=intervals[firstOverlap(intervals,now)]
- return boostCache={source:s.forecastSource,loggedH,loggedEvent,days,checked:now,boundary:boundary?(boundary.start>now?boundary.start:boundary.end):Infinity,logs,sec:Math.floor(now/1000),manual:s.manual,base:s.h+'-'+s.srb,intervals,from,start,total,special,active,auto,h,event}
+ const part=intervals[firstOverlap(intervals,now)]
+ const boundary=Math.min(live?.end??next?.start??Infinity,part?.start>now?part.start:part?.end??Infinity)
+ return boostCache={events:s.events,windows,live,next,source:s.forecastSource,loggedH,loggedEvent,days,checked:now,boundary,logs,sec:Math.floor(now/1000),manual:s.manual,base:s.h+'-'+s.srb,intervals,from,start,total,special,active,auto,h,event}
 }
 function snapshot(){
  const rate=annual(0,0,0,0)/YEAR,mult=rates[tier(owned())]
@@ -90,35 +104,38 @@ function boostExtra(a,b,r,intervals){
  const {regular,special}=overlapTotals(intervals,a,b)
  return r.rate*((r.mult-1)*regular+49*special)
 }
-function recompute(logs){
- accrue()
- const old=spans(s.boosts),fresh=spans(logs)
+function boostAdjustment(old,fresh){
  let delta=0
- s.rentRates.forEach((r,i)=>{
+ ;(s.rentRates||[]).forEach((r,i)=>{
  const start=Math.max(s.anchor,r.at),end=s.rentRates[i+1]?.at||s.stamp
  delta+=intervalRent(start,end,r,fresh)-intervalRent(start,end,r,old)
  })
- if(s.cash+delta<-.000001)return warn('boostError','This would leave a negative balance. Update rent from your game first.')
+ return delta
+}
+function recompute(logs,events=s.events,error='boostError'){
+ accrue()
+ const delta=boostAdjustment(boostStats(s.stamp).intervals,spans(logs,eventWindows(events)))
+ if(s.cash+delta<-.000001)return warn(error,'This would leave a negative balance. Update rent from your game first.')
  s.cash=Math.max(0,s.cash+delta);s.total=Math.max(0,s.total+delta);s.boosts=logs
+ if(events){s.events=events;s.autoEvents=true}
 }
 function remaining(v,now=Date.now()){
  if(!v)return 'No active boost'
  const secs=Math.max(0,Math.ceil((v.end-now)/1000))
  return (v.super?50:rates[tier(owned())])+'× · '+[Math.floor(secs/3600),Math.floor(secs/60)%60,secs%60].map(n=>String(n).padStart(2,'0')).join(':')+' left'
 }
-function boostForm(index=-1,event=false){
+function boostForm(index=-1){
  const old=s.boosts[index],now=Date.now()
  show(old?'Edit boost':'Log boost',`${!old?'<label class="check"><input name="stack" type="checkbox" checked>Log now</label>':''}
  <label>Ad watched at (local time)<input type="datetime-local" name="start" required value="${localInput(old?.start??now)}" max="${localInput(now+DAY)}"></label>
- <div class="pair"><label>Duration (minutes)<input name="minutes" type="number" min="1" max="2880" required value="${old?Math.round((old.end-old.start)/60000):60}"></label>
- <label>Boost type<select name="kind"><option value="normal">Regular · ${rates[tier(owned())]}×</option><option value="special" ${(old?.super||event)?'selected':''}>Event · 50×</option></select></label></div>
- ${durationButtons()}<small>Each ad adds its full duration after any remaining time. Earlier ads count even when you enter them out of order.</small>
- <label class="check" id="overlayLabel"><input type="checkbox" name="overlay" ${old?.overlay?'checked':''}>Apply 50× to existing time only</label>
+ <label>Duration (minutes)<input name="minutes" type="number" min="1" max="2880" required value="${old?Math.round((old.end-old.start)/60000):60}"></label>
+ ${durationButtons()}${old?.overlay?'<small>This older 50× adjustment changes the rate on existing time only.</small>':'<small>Ads stack after remaining time. Saved events automatically apply 50× to the minutes they cover.</small>'}
+ ${old?.super&&!old.overlay?'<label class="check"><input type="checkbox" name="automatic">Replace this older manual 50× rate with the saved schedule</label>':''}
  ${old?button('dropBoost:'+index,'Delete boost','loss'):''}<p class="loss" id="boostError"></p>`,'Save boost',d=>{
  const time=Date.now(),{logs,x,session}=boostDraft(d,index,time)
  if(!Number.isFinite(x.start))return warn('boostError','Check the date and time.')
 
- if(x.overlay&&!(sessionAt(spans(s.boosts.filter((r,i)=>i!==index&&!r.overlay)),x.start)?.end>=x.end))return warn('boostError','Choose a time inside your boost or uncheck this option to add time.')
+ if(x.overlay&&!(sessionAt(spans(s.boosts.filter((r,i)=>i!==index&&!r.overlay)),x.start)?.end>=x.end))return warn('boostError','Choose a time inside your boost.')
  if(d.stack&&!x.overlay&&session&&session.end>time+capHours()*HOUR)return warn('boostError','This exceeds your '+capHours()+'h stack. Choose a shorter duration or wait for space.')
  return recompute(logs)
  })
@@ -141,21 +158,44 @@ function stackDial(v,now){
  }).join('')
  return `<svg class="stackDial" aria-hidden="true" viewBox="0 0 100 100">${rings}<circle cx="50" cy="50" r="34" fill="var(--paper)"/><path d="M55 23 32 55h15l-3 22 24-34H53Z" fill="${v?'#ed8c14':'var(--muted)'}"/><path d="M55 23 32 55l17-5 19-7H53Z" fill="${v?'#ffc845':'var(--line)'}"/></svg>`
 }
+function boostSplit(q,intervals){
+ if(q.overlay)return 'Legacy adjustment'
+ const {regular,special}=overlapTotals(intervals,q.start,q.end)
+ if(!special)return 'Regular'
+ return regular?stackLength(regular)+' regular · '+stackLength(special)+' at 50×':'50×'+(q.super?' · manual':'')
+}
+function logAdButton(v,now){
+ const available=(v?.end||now)-(capHours()-1)*HOUR
+ return available>now?'<button class="soft" disabled>Next ad at '+endLabel(available)+'</button>':button('stackAd','+1h · Log ad','primary')
+}
+function boostNotice(x,now){
+ const e=x.next
+ if(!e||e.start>Math.max(x.active?.end||0,now+capHours()*HOUR))return ''
+ const start=Math.max(now,e.start),covered=overlapTotals(x.intervals,start,e.end).total
+ const summary=x.live?(x.active?'50× active':'50× available'):'50× coming up'
+ let detail=x.live?'Log an ad to start earning at 50×':'Stack ahead to cover the start'
+ if(covered)detail=stackLength(covered)+' covered by your queue'
+ if(x.active&&x.active.end>start)detail=x.active.end>=e.end?'Covered through the event end':'Covered until '+endLabel(x.active.end)
+ return '<div class="boostNotice"><b>'+summary+'</b> · '+(e.estimated&&x.live?'Est. ':'')+eventCountdown(e,now)+'<small>'+detail+'</small></div>'
+}
 function boostPanel(){
- const now=Date.now(),x=boostStats(now),v=x.active,cap=capHours(),full=v&&v.end-now>(cap-1)*HOUR
- const regular=rates[tier(owned())],mult=v?.super?50:regular
+ const now=Date.now(),x=boostStats(now),v=x.active,cap=capHours()
+ const regular=rates[tier(owned())],mult=v?.super||x.live?50:regular
  const stats=v?sessionIncome(v,now):null
  const stat=(label,value,attr='')=>`<div><small>${label}</small><b ${attr}>${value}</b></div>`
- const estimated=annual(0,0,0,0)/8760*regular
+ const estimated=hours=>{
+ const special=overlapTotals(x.windows,now,now+hours*HOUR).total/HOUR
+ return annual(0,0,0,0)/8760*((hours-special)*regular+special*50)
+ }
  const metrics=v?stat('Earned so far',boostMoney(stats.earned),'data-earned')+stat('Still to earn',boostMoney(stats.future),'data-future')+stat('Session total',boostMoney(stats.earned+stats.future)):
- stat('One ad',boostMoney(estimated))+stat('Full stack',boostMoney(estimated*cap))+stat('Last 7 days',prettyH(x.total/HOUR))
+ stat('One ad',boostMoney(estimated(1)))+stat('Full stack',boostMoney(estimated(cap)))+stat('Last 7 days',prettyH(x.total/HOUR))
  return card('Boost tracker',`<div class="dialWrap">${stackDial(v,now)}<div>
- <div class="dialLabel"><b>${mult}×${v?.super?' event':''}</b> ${v?'Combined time left':'Regular boost'}</div>
+ <div class="dialLabel"><b>${mult}×${v?.super?' event':''}</b> ${v?'Stack time left':x.live?'Event rate':'Regular boost'}</div>
  ${v?'<strong data-timer>'+boostTime(v,now)+'</strong>':'<strong>Ready to boost</strong>'}
  <small>${v?'Ends '+endLabel(v.end)+' · '+stackLength(v.end-v.start)+' stacked':'Each ad adds 1 hour · '+cap+'h limit'}</small>
  </div></div>
- <div class="dialStats">${metrics}</div>
- <div class="dialActions">${full?'<button class="soft" disabled>Next ad at '+endLabel(v.end-(cap-1)*HOUR)+'</button>':button('stackAd','+1h · Log ad','primary')}${button('boostSpecial','50× event','soft')}${button('boostDetails',icon('settings')+' Estimates')}</div>`,'<span>'+button('report:2','Upcoming events')+button('boostHistory','History')+'</span>','boostCard')
+ ${boostNotice(x,now)}<div class="dialStats">${metrics}</div>
+ <div class="dialActions">${logAdButton(v,now)}${button('boostDetails',icon('settings')+' Estimates')}</div>`,'<span>'+button('report:2','Upcoming events')+button('boostHistory','History')+'</span>','boostCard')
 }
 function loggedDescription(x){
  if(!x.total)return 'No elapsed boost time in the last 7 days. Logged uses 0h until time accrues.'
@@ -219,17 +259,18 @@ function importForecast(m,u){
  }
 }
 function boostHistory(){
- const v=boostStats().active,now=Date.now()
+ const now=Date.now(),{active:v,intervals}=boostStats(now)
  const durationLabel=x=>stackLength(x.end-x.start)
  const queue=boostQueue(s.boosts)
  const credits=v?queue.filter(x=>!x.overlay&&x.start<v.end&&x.end>v.start):[]
  const math=credits.length>1?'<small>'+credits.map(durationLabel).join(' + ')+' = '+stackLength(v.end-v.start)+' total · started '+endLabel(v.start)+'</small>':''
  const combined=v?'<div class="impact"><small>Combined time left</small><strong data-timer>'+boostTime(v)+'</strong>Ends '+clockLabel(v.end)+math+'</div>':''
  show('Boost history',combined+button('boost','+ Log boost','primary wide')+
- (s.boosts.length?queue.reverse().map(x=>row((x.overlay?'50× override':x.start>now?'Queued':x.end>now?'Active':'Ended')+' · '+stackLength(x.end-x.start)+(x.super?' · 50×':'')+'<small>'+clockLabel(x.start)+' – '+endLabel(x.end)+(x.logged!==x.start?'<br>Ad logged '+clockLabel(x.logged):'')+'</small>',button('boost:'+x.i,'Edit'))).join(''):'<p>Record the start and length of each boost to see your history here.</p>'))
+ (s.boosts.length?queue.reverse().map(x=>row((x.overlay?'50× override':x.start>now?'Queued':x.end>now?'Active':'Ended')+' · '+stackLength(x.end-x.start)+' · '+boostSplit(x,intervals)+'<small>'+clockLabel(x.start)+' – '+endLabel(x.end)+(x.logged!==x.start?'<br>Ad logged '+clockLabel(x.logged):'')+'</small>',button('boost:'+x.i,'Edit'))).join(''):'<p>Record the start and length of each boost to see your history here.</p>'))
 }
 function importBoost(m,u){
  m.manual=!!u.manual
+ if(u.autoEvents===true)m.autoEvents=true
  m.boosts=(u.boosts||[]).map(({start,end,super:e,overlay})=>{
  if(!Number.isSafeInteger(start)||!Number.isSafeInteger(end)||start<0||end>1e14||end<=start||end-start>2*DAY)throw Error()
  return {start,end,super:!!e,overlay:!!overlay&&!!e}
@@ -280,7 +321,7 @@ function sessionView(v,now=Date.now()){
  const duration=v.end-v.start
  return `<div class="stackView"><div class="head"><b>${stackLength(duration)} stacked</b><small>Ends ${clockLabel(v.end)}</small></div>
  <div class="boostTrack">${v.parts.map(t=>'<i style="flex:'+ (t.end-t.start)+';background:'+(t.super?'#f7ac32':'var(--purple)')+'"></i>').join('')}<em style="left:${Math.min(100,Math.max(0,100*(now-v.start)/duration))}%"></em></div>
- <small>${v.parts.map(t=>prettyH((t.end-t.start)/HOUR)+' '+(t.super?'at 50×':'regular')).join(' · ')}</small>
+ <small>${v.parts.map(t=>stackLength(t.end-t.start)+' '+(t.super?'at 50×':'regular')).join(' · ')}</small>
  <div class="stackMetrics"><div><small>Earned so far</small><b data-earned>${boostMoney(earned)}</b></div><div><small>Remaining rent</small><b data-future>${boostMoney(future)}</b></div></div>
  ${row('Full session estimate',boostMoney(earned+future))}<small>+${boostMoney(lift)} above unboosted rent · assumes current holdings going forward.</small></div>`
 }
@@ -289,7 +330,9 @@ function stackAd(){
  if(end>now+capHours()*HOUR)return toast('Stack full · try again later')
  if(x.intervals.some(v=>v.start<end&&v.end>start))return boostForm()
  s.boosts=[...s.boosts,{start:now,end:now+HOUR,super:false}]
- render();toast('Regular hour added · '+prettyH((end-now)/HOUR)+' left')
+ const split=boostSplit({start,end},boostStats(now).intervals)
+ const message=x.live&&start>=x.live.end&&split==='Regular'?'1h queued after the event':(start>now?'1h queued':'1h added')+' · '+split
+ render();toast(message+' · '+stackLength(end-now)+' left')
 }
 
 function rentForecast(now=Date.now()){
