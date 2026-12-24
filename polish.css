@@ -257,8 +257,8 @@ h1:focus{outline:none}
 @supports (overflow:clip){.hero,.planHero{overflow:clip}}
 
 /* iCloud Drive handoff */
-#driveAlert{width:100%;margin-bottom:16px;background:var(--soft);color:var(--purple);min-height:44px}
-#driveAlert[hidden],.driveSheet [hidden]{display:none}
+#updateApp,#driveAlert{width:100%;margin-bottom:16px;background:var(--soft);color:var(--purple);min-height:44px}
+#updateApp[hidden],#driveAlert[hidden],.driveSheet [hidden]{display:none}
 .driveSheet .backupPanel{margin-top:10px}
 .driveSheet .backupPanel p{margin:5px 0 0}
 .driveSheet .wide,.driveSheet .settingsRow{min-height:46px}

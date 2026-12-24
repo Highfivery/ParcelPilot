@@ -172,13 +172,14 @@ function patch(parent,next){
  })
  old.slice(fresh.length).forEach(el=>el.remove())
 }
-function primaryNav(current){
+function primaryNav(current,wide=false){
+ const section=wide&&current===11&&[2,4].includes(reportTab)?reportTab:null
  const active=[3,5,6,7,8].includes(current)?7:[9,11].includes(current)?0:current
  const links=[[0,'Overview'],[1,'My plan'],[7,'Activity'],[10,'Monthly challenges','Challenges'],[2,'Labs'],[4,'Boost tiers','Tiers']]
  return links.map(([i,label,short])=>{
  const text=short?'<span class="navLong">'+label+'</span><span class="navShort">'+short+'</span>':'<span>'+label+'</span>'
- return button('page:'+i,icon(tabs[i===7?3:i])+text,active===i?'active':'')
- }).join('')
+ return button('page:'+i,icon(tabs[i===7?3:i])+text,section===null&&active===i?'active':'')
+ }).join('')+(wide?[2,4].map(i=>button('report:'+i,icon(i===2?'calendar':'stats')+'<span>'+reportTitles[i]+'</span>',section===i?'active':'')).join(''):'')
 }
 function render(animate=false,inline=false,persist=true){
  if(page!==8&&dash.zoom){dash.zoom=false;document.body.classList.remove('chartOpen')}
@@ -190,8 +191,9 @@ function render(animate=false,inline=false,persist=true){
  $('player').innerHTML='<b>'+esc(s.name.slice(0,1).toUpperCase())+'</b><span>'+esc(s.name)+'</span>'+icon('down')
  const activity=[3,5,6,7].includes(page)
  const nav=document.querySelector('nav')
- if(nav.dataset.page!==String(page)){nav.innerHTML=primaryNav(page);nav.dataset.page=page}
- document.querySelector('h1').textContent=activity?'Activity':page===1?'My plan':page===2?'Labs':tabs[page]
+ const wide=matchMedia('(min-width:1021px)').matches,navKey=[page,page===11?reportTab:'',wide].join('/')
+ if(nav.dataset.page!==navKey){nav.innerHTML=primaryNav(page,wide);nav.dataset.page=navKey}
+ document.querySelector('h1').textContent=activity?'Activity':page===1?'My plan':page===2?'Labs':page===11&&[2,4].includes(reportTab)?reportTitles[reportTab]:tabs[page]
  document.querySelector('nav .active')?.setAttribute('aria-current','page')
  const top=document.querySelector('header .primary')
  top.dataset.act='log';top.textContent='+ Add activity'
@@ -256,7 +258,7 @@ function act(a,j,stamp){
  if(a.startsWith('dash')||a==='ringPick')return dashAction(a,j)
  if(a==='hourCell')return
  switch(a){
- case 'duel':return duel(i)
+ case 'duel':return duel(i,Number(stamp)||0)
  case 'fixShot':return rivalForm(i,Number(stamp))
  case 'rival':return rivalForm(i)
  case 'dropRival':return show('Remove tracked player?','<p>Remove '+esc(s.rivals[i].name)+' and all their snapshots from this leaderboard?</p>','Remove',()=>s.rivals.splice(i,1))
@@ -403,6 +405,12 @@ function updateField(k,value){
  render(false,true)
 }
 view.onchange=e=>{
+ if(e.target.dataset.board){
+  const key=e.target.dataset.board
+  act(key,e.target.value)
+  view.querySelector('select[data-board="'+key+'"]')?.focus({preventScroll:true})
+  return
+ }
  if(e.target.dataset.season){
  const k=monthKey(),level=+e.target.value
  if(seasonTier(k)!==level)(s.seasons??={})[k]={level}
@@ -450,6 +458,7 @@ window.addEventListener('popstate',()=>{
  if(modal.open)modal.close()
  readRoute();render(true,false,false)
 })
+matchMedia('(min-width:1021px)').addEventListener('change',()=>render(false,true,false))
 $('notify').innerHTML=icon('bell')
  readRoute()
 render()

@@ -14,7 +14,31 @@ const parcelInstall=(()=>{
 
  const dev=document.getElementById('dev-reload')
  if(!dev&&'serviceWorker' in navigator){
-  navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).catch(error=>{
+  const workers=navigator.serviceWorker
+  let previous=workers.controller
+  workers.addEventListener('controllerchange',()=>{
+   const next=workers.controller
+   if(previous&&next&&previous!==next){
+    const notice=document.getElementById('updateApp')
+    notice.hidden=false
+    notice.onclick=()=>{
+     if(document.body.classList.contains('saveFailed')){
+      notice.textContent='Export unsaved players in Settings before reloading.'
+      return
+     }
+     location.reload()
+    }
+   }
+   previous=next
+  })
+  workers.register('./sw.js',{updateViaCache:'none'}).then(registration=>{
+   let last=Date.now()
+   document.addEventListener('visibilitychange',()=>{
+    if(document.hidden||Date.now()-last<60000)return
+    last=Date.now()
+    registration.update().catch(()=>{}) // Offline tabs keep working.
+   })
+  }).catch(error=>{
    console.warn('ParcelPilot could not enable offline access.',error)
   })
  }

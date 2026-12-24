@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Update ParcelPilot</title>
+<style>
+ :root{color-scheme:light dark;font:16px/1.55 system-ui,sans-serif}
+ body{margin:0;min-height:100svh;display:grid;place-items:center;background:light-dark(#f6f5fc,#121224)}
+ main{width:min(22rem,80vw);text-align:center}
+ img{border-radius:20px}
+ h1{font-size:1.5rem;letter-spacing:-.04em;margin:.75rem 0}
+ p{margin:.5rem 0 1.5rem}
+ a:not([hidden]){display:block;text-decoration:none;font-weight:650;padding:12px;border-radius:12px;background:#643efe;color:white}
+ small{display:block;margin-top:1rem}
+</style>
+</head>
+<body>
+<main>
+ <img src="./apple-touch-icon.png" width="72" height="72" alt="">
+ <h1>ParcelPilot</h1>
+ <p id="progress" role="status">Checking for updates…</p>
+ <a id="openApp" href="./">Open ParcelPilot</a>
+ <small>Updating the app leaves your players and iCloud files in place.</small>
+</main>
+<script>
+// Keep this entry point outside the offline shell so even older workers let it through.
+const progress=document.getElementById('progress'),link=document.getElementById('openApp')
+async function update(){
+ const registration=await navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'})
+ if(!registration.installing)await registration.update()
+ const worker=registration.installing||registration.waiting||registration.active
+ if(!worker)throw Error()
+ progress.textContent='Verifying the app files…'
+ await new Promise((resolve,reject)=>{
+  const check=()=>{
+   if(worker.state==='activated')resolve()
+   if(worker.state==='redundant')reject()
+  }
+  worker.addEventListener('statechange',check)
+  check()
+ })
+}
+if('serviceWorker' in navigator){
+ link.hidden=true
+ const limit=new Promise((_,reject)=>setTimeout(reject,30000))
+ Promise.race([update(),limit]).then(()=>{
+  progress.textContent='ParcelPilot is up to date. Reload any other open ParcelPilot windows before editing.'
+ }).catch(()=>{
+  progress.textContent='The update could not finish. Check your connection and try again.'
+  link.href='./update.html'
+  link.textContent='Try again'
+ }).finally(()=>{link.hidden=false})
+}else progress.textContent='Open ParcelPilot in the browser where you saved your players.'
+</script>
+</body>
+</html>
