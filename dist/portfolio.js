@@ -4,6 +4,11 @@ const precision=x=>'$'+x.toLocaleString('en-US',{minimumFractionDigits:8,maximum
 function accrue(now=Date.now()){
  s.assets??=[];s.converted??=[];s.boosts??=[]
  s.stamp??=now;s.anchor??=s.stamp
+ // Upgrade previously accrued estimates once, never the player's last game reading.
+ if(s.events?.length&&!s.autoEvents){
+ const delta=boostAdjustment(spans(s.boosts,[]),spans(s.boosts))
+ s.cash+=delta;s.total+=delta;s.autoEvents=true
+ }
  if(s.nextReading&&now>=s.nextReading.at){
  const r=s.nextReading;delete s.nextReading;applyReading(r)
  }
@@ -16,30 +21,36 @@ function ticker(){
  if(document.hidden)return
  const before=Math.floor(s.cash*100)
  accrue()
- const x=boostStats(),key=[s.anchor,x.active&&x.active.end-Date.now()>(capHours()-1)*HOUR,x.active?.super,x.active?.end,x.auto,Math.floor(Date.now()/60000)].join()
+ const x=boostStats(),key=[s.anchor,x.active&&x.active.end-Date.now()>(capHours()-1)*HOUR,x.active?.super,x.active?.end,x.live?.start,x.auto,Math.floor(Date.now()/60000)].join()
  let boundary=false
- if((page===0||page===11&&reportTab===2)&&!modal.open)for(const el of view.querySelectorAll('[data-event-start]')){
+ if(!modal.open)for(const el of view.querySelectorAll('[data-event-start]')){
  const next=eventClock(+el.dataset.eventStart,+el.dataset.eventEnd)
  if(next.split(' ')[0]!==el.textContent.split(' ')[0])boundary=true
  el.textContent=next
  }
+ if(x.live&&$('liveEventLogged')&&$('liveEventQueued')){
+ const {start,end}=x.live,now=Date.now()
+ $('liveEventLogged').textContent=stackLength(overlapTotals(x.intervals,start,Math.min(now,end)).total)
+ $('liveEventQueued').textContent=stackLength(overlapTotals(x.intervals,Math.min(now,end),end).total)
+ }
  const refresh=key!==lastClock||boundary
  if(modal.open&&$('readingAt')?.dataset.scheduled==='true'&&+new Date($('readingAt').value)<=Date.now())$('readingAt').oninput()
+ if(modal.open&&$('endTime')&&modal.querySelector('[name=stack]:checked'))refreshDuration()
  if(modal.open&&$('rateDetail'))$('rateDetail').innerHTML=rentBreakdown()
  if((refresh||before!==Math.floor(s.cash*100))&&!modal.open&&!document.activeElement.matches('input,select')){render(false,true,false);lastClock=key}
  for(let el of document.querySelectorAll('[data-timer]'))el.textContent=x.active?boostTime(x.active):'Boost ended'
  for(let el of document.querySelectorAll('[data-clock]'))el.textContent=remaining(x.active)
- if(x.active&&view.querySelector('[data-earned]')){
+ if(x.active&&document.querySelector('[data-earned]')){
  const {earned,future}=sessionIncome(x.active,Date.now())
- view.querySelector('[data-earned]').textContent=boostMoney(earned)
- view.querySelector('[data-future]').textContent=boostMoney(future)
+ for(const el of document.querySelectorAll('[data-earned]'))el.textContent=boostMoney(earned)
+ for(const el of document.querySelectorAll('[data-future]'))el.textContent=boostMoney(future)
  }
  for(let el of document.querySelectorAll('[data-live]'))el.textContent=precision(s[el.dataset.live])
 }
 // Rate comparison keeps the passport bonus in both columns.
 function liveRates(now=Date.now()){
  const x=boostStats(now),r=snapshot(),active=x.active
- const base=r.rate*HOUR,mult=active?.super?50:r.mult
+ const base=r.rate*HOUR,mult=active?.super||x.live?50:r.mult
  const boosted=base*mult,current=active?boosted:base
  const label=active?mult+'× '+(active.super?'event':'active'):'1× · No boost'
  return {base,boosted,current,mult,label,active,extra:boosted-base}

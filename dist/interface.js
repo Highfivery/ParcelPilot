@@ -19,7 +19,7 @@ function charm(key){
 }
 const activityOptions=[
  ['quick','quick','Update stats','Sync your game numbers'],
- ['boost','boost','Log boost','Regular or 50× event'],
+ ['boost','boost','Log boost','50× applies automatically during saved events'],
  ['income','income','Bucks earned','Titles, ads & rewards'],
  ['parcels','land','Buy parcels','Log actual rarities'],
  ['badges','badge','Buy badges','Update your passport'],
@@ -105,7 +105,8 @@ function activityFeed(){
  s.income.forEach((x,i)=>add(x.date,'income',sources[x.source],x.place||x.note||'Bucks earned','+'+fmt(x.ab)+' AB','editIncome:'+i))
  s.assets.forEach((x,i)=>add(x.date,landCount(x)?'land':'badge',landCount(x)?(x.b?'Parcels & badges':fmt(landCount(x))+' parcel'+(landCount(x)===1?'':'s')+' purchased'):'Passport badges',assetLabel(x),'−'+fmt(x.cost)+' AB','asset:'+i))
  s.converted.forEach((x,i)=>add(x.date,'exchange','Rent conversion',usd(x.amount)+' converted','+'+fmt(x.ab)+' AB','conversionInfo:'+i))
- s.boosts.forEach((x,i)=>add(localInput(x.start).slice(0,10),'boost',x.super?'50× event':'Rent boost',new Date(x.start).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}),prettyH((x.end-x.start)/HOUR),'boost:'+i))
+ const {intervals}=boostStats()
+ for(const x of boostQueue(s.boosts))add(localInput(x.logged).slice(0,10),'boost',x.overlay?'50× adjustment':'Rent boost',endLabel(x.logged)+' · '+boostSplit(x,intervals),x.overlay?'Rate only':prettyH((x.end-x.start)/HOUR),'boost:'+x.i)
  ;(s.checks||[]).forEach(x=>add(x.date,'quick','Wallet check-in',x.at?new Date(x.at).toLocaleTimeString():'Daily balance',fmt(x.balance)+' AB','checkin:'+x.date))
  events.sort((a,b)=>b.date.localeCompare(a.date))
  const now=dayNo(today()),week=Array.from({length:7},(_,i)=>{
@@ -135,10 +136,8 @@ function durationButtons(){
 function refreshDuration(){
  const form=modal.querySelector('form'),f=form.elements,mins=Number(f.minutes.value),now=Date.now()
  if(f.stack?.checked)f.start.value=localInput(now)
- $('overlayLabel').hidden=f.kind.value!=='special'
- if(f.kind.value!=='special')f.overlay.checked=false
  modal.querySelectorAll('.durationChoice').forEach(b=>b.setAttribute('aria-pressed',b.dataset.act==='minutes:'+mins))
  if(!f.start.value||!f.minutes.validity.valid){$('endTime').textContent='Check the duration and start time.';return}
- const {q,session}=boostDraft(Object.fromEntries(new FormData(form)),Number(form.dataset.boostIndex),now)
- $('endTime').textContent=session&&q.start<session.end&&q.end>session.start?boostTime(session,now)+' combined · Ends '+clockLabel(session.end):'Ends '+clockLabel(q.end)
+ const {q,session,intervals}=boostDraft(Object.fromEntries(new FormData(form)),Number(form.dataset.boostIndex),now)
+ $('endTime').textContent=boostSplit(q,intervals)+' · '+(session&&q.start<session.end&&q.end>session.start?boostTime(session,now)+' combined · Ends '+clockLabel(session.end):'Ends '+clockLabel(q.end))
 }

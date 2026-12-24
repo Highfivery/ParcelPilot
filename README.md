@@ -29,7 +29,9 @@ The iPhone PWA needs user interaction to open and save files. The **Use Apple Sh
 
 ## Events and leaderboard
 
-**Overview → Upcoming events** shows the next saved 50× boost and a live countdown. Choose **Plan event** to enter the in-game countdown or local dates. You can save the start alone and add an end later. ParcelPilot uses your saved schedule and has no automatic event feed.
+**Overview → Upcoming events** shows the next saved 50× boost and a live countdown. Choose **Plan event** to enter the in-game countdown or local dates. If the event is live, select **Event already started**, set the start and enter the remaining time. ParcelPilot uses the schedule saved for the current player. There is no automatic event feed.
+
+Log each ad once with **+1h · Log ad**. Active and queued boosts switch to 50× for the portion inside each saved event and resume the regular tier afterward. Unboosted gaps still earn 1×. If only the start is known, the app uses [Atlas Earth’s 32-hour estimate](https://atlasreality.helpshift.com/hc/en/3-atlas-earth/faq/39-why-do-ad-boosts-change-and-how-do-i-see-my-current-boost-rate/) or the next event start, whichever comes first. Confirm the actual end to correct coverage and estimated balances since your last game reading. Older manual 50× entries remain available in History.
 
 **Overview → Leaderboard** ranks the active profile and players you track manually or by screenshot. Choose **Compare with me** on any rival or **Head-to-head** to select two players. Desktop users can also open both pages from the sidebar.
 

@@ -94,7 +94,7 @@ function passportProgress(){
 function overview(){
  const g=objective(),t=tier(owned())
  const rent=rentForecast()
- return dailyLinks()+`<div class="grid homeGrid"><article class="hero"><div class="stars"></div>${island()}<div class="heroText"><div class="heroLabel">Estimated rent · logged boosts</div><div class="big" aria-live="polite" id="amount">${rent.amount}</div>${segments('period',periods)}<div class="rentSplit"><span>Without boosts <strong>${rent.base}</strong></span><span>From boosts <strong>+${rent.gain}</strong></span></div><div class="boostline">${button('boostHistory',icon('bolt')+'Logged · '+rent.hours+'/day ›','heroBoost')} ${rates[t]}× · +${bonus(s.b)}% passport${rent.event==='0h'?'':' · '+rent.event+' at 50×/mo'}</div></div></article>
+ return dailyLinks()+`<div class="grid homeGrid"><article class="hero"><div class="stars"></div>${island()}<div class="heroText"><div class="heroLabel">Estimated rent · logged boosts</div><div class="big" aria-live="polite" id="amount">${rent.amount}</div>${segments('period',periods)}<div class="rentSplit"><span>Without boosts <strong>${rent.base}</strong></span><span>From boosts <strong>+${rent.gain}</strong></span></div><div class="boostline">${button('boostHistory',icon('bolt')+'Logged · '+rent.hours+'/day ›','heroBoost')} ${rates[t]}× tier · +${bonus(s.b)}% passport${rent.event==='0h'?'':' · '+rent.event+' at 50×/mo'}</div></div></article>
  ${goalPanel(true)}
  ${boostPanel()}
  ${rentCard()}
@@ -165,7 +165,7 @@ function patch(parent,next){
  patch(el,node);return
  }
  if(el.matches('svg,button')||el.className!==node.className||el.hasAttribute('data-timer')!==node.hasAttribute('data-timer')){el.replaceWith(node);return}
- if(el.dataset.rankId!==node.dataset.rankId||el.dataset.eventStart!==node.dataset.eventStart||el.dataset.eventEnd!==node.dataset.eventEnd){el.replaceWith(node);return}
+ if(el.id!==node.id||el.dataset.rankId!==node.dataset.rankId||el.dataset.eventStart!==node.dataset.eventStart||el.dataset.eventEnd!==node.dataset.eventEnd){el.replaceWith(node);return}
  if(el.matches('details.pack')&&el.dataset.pack!==node.dataset.pack){el.replaceWith(node);return}
  if(el.style.cssText!==node.style.cssText)el.style.cssText=node.style.cssText
  patch(el,node)
@@ -269,7 +269,7 @@ function act(a,j,stamp){
  case 'reportAccuracy':dash.range=5;dash.tab=0;page=8;render(true,false,false);document.querySelector('.accuracyTarget')?.scrollIntoView({block:'center'});return
  case 'addEvent':return eventForm(-1)
  case 'editEvent':return eventForm(i)
- case 'removeEvent':return show('Remove event?','<p>Logged boosts and rent history will stay unchanged.</p>','Remove',()=>s.events.splice(i,1))
+ case 'removeEvent':return show('Remove event?','<p>Your ads stay logged. Estimated rent since your last game update and event coverage will be recalculated.</p><p class="loss" id="eventWarn"></p>','Remove',()=>recompute(s.boosts,s.events.filter((_,j)=>i!==j),'eventWarn'))
  case 'alerts':return alertCenter()
  case 'desktop':return toggleDesktop()
  case 'alertGo':modal.close();if(j==='events')return openReport(2);if(j==='challenges')return act('challenges');page=i;render(true);return
@@ -315,7 +315,6 @@ function act(a,j,stamp){
  s.mode=3;break}
  case 'rentRates':return show('Live rent rates','<div id="rateDetail">'+rentBreakdown()+'</div>')
  case 'boostDetails':return boostDetails()
- case 'boostSpecial':return boostForm(-1,true)
  case 'stackAd':return stackAd()
  case 'boost':return boostForm(j===undefined?-1:i)
  case 'boostHistory':return boostHistory()
@@ -433,11 +432,11 @@ view.oninput=e=>{
 const helpCopy=`
 <p>Independent U.S. calculator. No account connection. The starting profile uses your screenshots, including 59 badges counted from the slots. Boost hours and pack details are editable examples.</p>
 <p>Rent per second in billionths of a dollar is 1.1 common, 1.6 rare, 2.2 epic and 4.4 legendary. New parcels cost 100 AB and use assumed odds of 50%, 30%, 15% and 5% respectively. Actual draws vary.</p>
-<p>The daily slider sets average total boosted hours including events. Monthly Super Rent Boost (SRB) hours replace ordinary boosted time at 50×. Other hours earn 1×. Passport applies throughout. A year is 365 days, a month is 1/12 year. Averages smooth out events. Balances are snapshots.</p>
+<p>Save events in Upcoming events and log each ad once. The tracker switches to 50× at the start and back to your tier at the end, even for ads already stacked. Without an ad, rent stays at 1×. Forecast hours include event time. Passport applies throughout. A year is 365 days and a month is 1/12 year.</p>
 <p>Passport levels start at 1, 11, 31, 61 and 101 badges. Each adds five percentage points. Purchases assume access to unique badges at 200 AB each. Diamonds are tracked separately because wheel prizes vary.</p>
 <p>Purchase estimates assume unchanged play, rates and rules, with no reinvestment, resale, or value assigned to your time. Payback is price divided by extra annual rent. Net ROI subtracts price from extra rent over the comparison period and divides by price. Long-term projections are speculative.</p>
-<p>Choose your goal in Overview. Purchases, withdrawals and AB income are under Activity. Compare memberships in Purchase lab. Log boosts in Overview. Live rent uses logged boosts and the base rate between them. Custom schedules affect projections only. Logged forecasts average elapsed boost time over up to seven days, counting a partial first day as one day. Custom forecasts use your saved hours. Lab overrides are independent.</p><p>Subscription references · <a href="https://atlasreality.helpshift.com/hc/en/3-atlas-earth/faq/102-how-can-i-join-atlas-explorer-club-aec-and-what-are-the-perks/">Explorer Club</a> · <a href="https://atlasreality.helpshift.com/hc/en/3-atlas-earth/faq/187-how-much-does-it-cost-to-participate-in-the-monthly-challenge/">Season Pass</a></p><p>Browser storage can reset when you move the file or clear browsing data. </p>
-<p>Online references &nbsp; <a href="https://atlasreality.helpshift.com/hc/en/3-atlas-earth/faq/31-what-is-parcel-rarity-and-what-does-it-mean/">Rarity</a> · <a href="https://atlasreality.helpshift.com/hc/en/3-atlas-earth/faq/509-what-are-badges/">Badges</a> · <a href="https://aeresourceguide.com/tier-jump.html">US tiers</a> · <a href="https://atlasearthcalc.gregoryam.com/calculator/">SRB</a></p>
+<p>Choose your goal in Overview. Purchases, withdrawals and AB income are under Activity. Compare memberships in Purchase lab. Save 50× dates in Upcoming events. Log ads in Overview. Live rent uses logged boosts and the base rate between them. Custom schedules affect projections only. Logged forecasts average elapsed boost time over up to seven days, counting a partial first day as one day. Custom forecasts use your saved hours. Lab overrides are independent.</p><p>Subscription references · <a href="https://atlasreality.helpshift.com/hc/en/3-atlas-earth/faq/102-how-can-i-join-atlas-explorer-club-aec-and-what-are-the-perks/">Explorer Club</a> · <a href="https://atlasreality.helpshift.com/hc/en/3-atlas-earth/faq/187-how-much-does-it-cost-to-participate-in-the-monthly-challenge/">Season Pass</a></p><p>Browser storage can reset when you move the file or clear browsing data. </p>
+<p>Online references &nbsp; <a href="https://atlasreality.helpshift.com/hc/en/3-atlas-earth/faq/31-what-is-parcel-rarity-and-what-does-it-mean/">Rarity</a> · <a href="https://atlasreality.helpshift.com/hc/en/3-atlas-earth/faq/509-what-are-badges/">Badges</a> · <a href="https://aeresourceguide.com/tier-jump.html">US tiers</a> · <a href="https://atlasreality.helpshift.com/hc/en/3-atlas-earth/faq/89-what-is-a-super-rent-boost-event/">SRB</a></p>
 `
 const helpText=helpCopy.replace('Purchase lab','Labs').split('</p>').filter(v=>v.trim()).map((v,i)=>i===0?v+'</p>':'<details class="fold"><summary>'+['','Parcels & rarity','How boosts affect rent','Badges & diamonds','Payback & ROI','Where to start','Membership references','Local storage','Sources'][i]+'</summary>'+v+'</p></details>').join('')
 const routes=['overview','plan','packs','purchases','tiers','withdrawals','income','activity','subscriptions','plots','performance','today','challenges']

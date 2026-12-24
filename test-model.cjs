@@ -41,7 +41,7 @@ async function run(){
  importEvents(s,JSON.parse(JSON.stringify({events:[pending]})))
  assert.deepEqual(s.events,[pending])
  assert.match(eventPlanner(),/Start saved/)
- assert.doesNotMatch(eventPlanner(),/Full window at 50×|Finished|NaN/)
+ assert.match(eventPlanner(),/estimated 32h/);assert.doesNotMatch(eventPlanner(),/Finished|NaN/)
  assert(currentAlerts(now).some(a=>a.id==='planning'+pending.start))
  assert(currentAlerts(pending.start).some(a=>a.id==='confirm'+pending.start))
  assert.equal(eventClock(now,null,now),'Start time reached')
@@ -102,7 +102,7 @@ async function run(){
  assert.match(eventShortcut(now),/data-act="addEvent"/)
  s.events=[{start:now-3*DAY,end:now-DAY,hours:4},e,pending]
  assert.match(eventShortcut(now),/Ends in 1h 0m 0s/)
- assert.match(eventShortcut(now+HOUR),/Check the game/)
+ assert.match(eventShortcut(now+HOUR),/Est. end/)
  assert.match(eventPlanner(),/Past events \(1\)/)
  s.events=[pending]
  assert.match(eventShortcut(now),/Starts in 0h 5m 0s/)
@@ -372,6 +372,84 @@ async function run(){
  }
  Object.assign(dash,priorDash);s=prior
  console.log('Passed 96 Performance combinations, cash, event overlay, passport, time windows and CSV')
+ }
+ {
+ const original=s,clock=Date.now
+ const t=Math.floor(now/1000)*1000-3*HOUR,mid=t+HOUR
+ const e={start:mid-100,end:mid+HOUR+100,hours:0}
+ const ads=[t,t+1000,t+2000].map(start=>({start,end:start+HOUR,super:false}))
+ const same=(n,m)=>assert(Math.abs(n-m)<1e-8,n+' vs '+m)
+ const r={at:t,rate:1/HOUR,avg:1/HOUR,passport:0,mult:30}
+ s={...make('Test stack'),c:1,assets:[],converted:[],checks:[],income:[],payouts:[],boosts:ads,events:[e],
+  stamp:t,anchor:t,rentRates:[r],autoEvents:true}
+ try{
+ Date.now=()=>t+3*HOUR
+ const parts=spans(ads)
+ assert.deepEqual(parts.map(v=>v.super),[false,true,false])
+ assert.equal(boostStats(e.start-1).active.super,false)
+ assert.equal(boostStats(e.start).active.super,true)
+ assert.equal(boostStats(e.end-1).active.end,t+3*HOUR)
+ assert.equal(boostStats(e.end).active.super,false)
+ assert.equal(boostStats(e.end).active.parts.length,3)
+ assert.equal(boostStats(t+3*HOUR).active,undefined)
+ assert.equal(boostStats(mid).special,100)
+ assert.equal(stackLength(26000),'26s')
+ assert.equal(boostStats(mid).total,HOUR)
+ assert.equal(liveRates(e.start).mult,50)
+ assert.equal(liveRates(e.end).mult,30)
+ const expected=110+20*200/HOUR
+ same(intervalRent(t,Date.now(),r,parts),expected)
+ same(sessionIncome(boostStats(mid).active,mid).earned,30+20*100/HOUR)
+ same(eventStats(e,e.end).logged,1+200/HOUR)
+ assert.equal(eventStats(e,e.end).missedRent,0)
+ assert.match(activityFeed(),/50×/)
+ assert.doesNotMatch(boostPanel()+eventPlanner(),/boostSpecial|Log 50×|NaN/)
+ const perf=performanceData(2,Date.now()).daily
+ same(totalOf(perf,'rent'),expected)
+ same(totalOf(perf,'eventHours'),1+200/HOUR)
+ same(totalOf(perf,'special'),1+200/HOUR)
+ same(totalOf(perf,'eventLoss'),0)
+ // Resume after both boundaries. Editing a schedule must not change ad times.
+ accrue()
+ same(s.cash,expected)
+ recompute(ads,[])
+ same(s.cash,90)
+ recompute(ads,[{...e,start:t,end:mid}])
+ same(s.total,110)
+ assert.equal(boostStats(mid).active.super,false)
+ recompute(ads,[{start:t,end:null,hours:null}])
+ same(s.cash,150)
+ assert.equal(boostStats(t+32*HOUR).live,null)
+ const next={start:mid,end:mid+HOUR,hours:1}
+ assert.equal(eventWindows([...s.events,next])[0].end,mid)
+ assert.equal(spans(ads,eventWindows([...s.events,next]))[0].end,next.end)
+ assert.equal(spans([...ads,{...e,super:true,overlay:true}])[0].end,t+3*HOUR)
+ assert.equal(spans([]).length,0)
+ recompute([])
+ same(s.cash,3)
+ assert.equal(liveRates(mid).current,liveRates(mid).base)
+ assert.equal(liveRates(mid).mult,50)
+ assert.equal(boostStats(mid).special,0)
+ same(totalOf(performanceData(2,Date.now()).daily,'eventLoss'),147)
+ // The former release already credited regular rent since this game reading.
+ s={...s,boosts:ads,autoEvents:undefined,cash:60,total:100,anchor:mid}
+ accrue()
+ same(s.cash,100);same(s.total,140)
+ for(const data of [{version:2,profile:s},{version:3,app:'ParcelPilot',created:now,users:[s,s],active:0}]){
+ const saved=parseBackup(JSON.stringify(data))
+ assert.equal(appendPlayers({users:[s]},saved).users[1].name,'Test stack (2)')
+ s=saved.users[0];accrue()
+ same(s.cash,100);same(s.total,140)
+ assert.equal(s.events[0].end,null)
+ }
+ recompute(ads,[])
+ same(s.cash,60)
+ s.events=[{start:mid,end:mid+HOUR/2,hours:0}]
+ const draft=boostDraft({stack:true,minutes:60},-1,t+2000)
+ assert.equal(draft.q.start,t+3*HOUR)
+ assert.equal(boostSplit(boostQueue(ads)[1],draft.intervals),'30m regular · 30m at 50×')
+ }finally{Date.now=clock;s=original}
+ console.log('Passed automatic SRB boundaries, idle gaps, analytics, edits, migration and backup restores')
  }
  const original=JSON.stringify(s)
  s.forecastSource='logged'

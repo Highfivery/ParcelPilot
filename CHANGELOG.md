@@ -1,5 +1,11 @@
 # Changelog
 
+## Automatic 50× tracking
+
+- Unified ad logging and applied saved 50× events to existing and queued time, including partial ads and events that happen while the app is closed.
+- Added an already-started option, estimated end times, and live queue coverage. Corrections to saved events recalculate estimated balances since the last reading.
+- Updated activity, history, reminders, daily progress, logged forecasts and missed earnings. Preserved older explicit boosts and backup compatibility.
+
 ## Upcoming events and leaderboard
 
 - Added direct navigation, a live Overview countdown and a separate past events list for planned 50× boosts.

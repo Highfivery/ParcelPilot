@@ -22,13 +22,13 @@ function dailyLinks(){
 }
 function dailyHub(){
  const date=today(),todayRead=(s.readings||[]).some(r=>localDay(r.at)===date),done=checkedToday()
- const hours=boostStats().intervals.reduce((n,v)=>n+Math.max(0,Math.min(v.end,Date.now())-Math.max(v.start,+new Date(date+'T00:00'))),0)/HOUR
+ const now=Date.now(),times=overlapTotals(boostStats(now).intervals,midnight(date),now),hours=times.total/HOUR
  const count=xs=>forDay(xs).length,checkedAt=forDay(s.checks)[0]?.at
  const item=(act,key,name,detail)=>button(act,charm(key)+'<span>'+name+'<small>'+detail+'</small></span>›','dailyItem')
  const step=(title,ok)=>'<span class="'+(ok?'met':'')+'">'+(ok?icon('check'):'○ ')+title+'</span>'
  return '<div class="grid equal">'+card('Today’s check-in','<div class="dayBox"><small>'+shortDate(date)+(checkedAt?' · Saved '+new Date(checkedAt).toLocaleTimeString():'')+'</small><h3>'+fmt(s.ab)+' AB · '+fmt(s.d)+' diamonds</h3>'+step('Wallet',done)+step('Rent reading',todayRead)+'</div><p>Log rewards and purchases first. Finish with the balances shown in your game.</p>'+button('dailyBalances',done?'Update balances':'Enter balances','primary wide')+'<div class="head">'+button('past','Past wallet balance')+button('page:8','Performance ›')+'</div>',charm('quick'))+
  card('Today’s activity',seasonLink()+item('income','income','Bucks earned',fmt(sum(forDay(s.income),x=>x.ab))+' AB logged')+item('parcels','land','Buy parcels',fmt(sum(forDay(s.assets),landCount))+' purchased today')+item('badges','badge','Buy badges',fmt(sum(forDay(s.assets),x=>x.b))+' purchased today')+item('packlogBlank','pack','Cash purchases',money(sum(forDay(s.logs),x=>x.price))+' logged')+item('pay','cash','Withdrawals',count(s.payouts)+' requests')+item('convert','exchange','Convert rent',money(sum(forDay(s.converted),x=>x.amount))+' converted'),button('page:7','History'))+
- boostPanel()+card('Daily progress',row('Boosted today',prettyH(hours))+row('Forecast per day',prettyH(boostStats().h))+bar(hours,boostStats().h)+row('Current available rent',liveMoney('cash'))+row('Next payout target',money(cashPlan().target))+'<p>'+objective().task+'</p>'+button('page:1','My plan','soft wide')+button('alerts','Manage reminders','wide'))+'</div>'
+ boostPanel()+card('Daily progress',row('Boosted today',prettyH(hours))+row('Of which 50×',prettyH(times.special/HOUR))+row('Forecast per day',prettyH(boostStats().h))+bar(hours,boostStats().h)+row('Current available rent',liveMoney('cash'))+row('Next payout target',money(cashPlan().target))+'<p>'+objective().task+'</p>'+button('page:1','My plan','soft wide')+button('alerts','Manage reminders','wide'))+'</div>'
 }
 let selectedDay=''
 function archiveRates(until){
@@ -182,9 +182,9 @@ function performanceData(days,now=Date.now()){
  if(i){const prev=readings[i-1];projected+=prev.year*(r.at-prev.at)/YEAR;if(r.total<prev.total)corrected=true}
  return {time:r.at,a:r.total-first.total,b:projected}
  })
- const intervals=boostStats(now).intervals
+ const {intervals,windows}=boostStats(now)
  const history=[...(s.rateArchive||[]),...(s.rentRates||[])]
- const events=intervalUnion(boostQueue(s.boosts).filter(x=>x.super))
+ const events=intervalUnion([...windows,...boostQueue(s.boosts).filter(x=>x.super)])
  const income=dailyIndex(s.income,x=>x.ab),land=dailyIndex(s.assets,landCount)
  const checks=new Set((s.checks||[]).map(x=>x.date))
  let cursor=0
@@ -244,10 +244,10 @@ function currentAlerts(now=Date.now()){
  const p=alertPrefs(),x=boostStats(now),w=cashPlan(),g=objective(),out=[]
  const add=(id,title,body,act)=>out.push({id,title,body,act})
  if(p.boost){
- for(const e of s.events||[]){
+ for(const e of x.windows){
  if(e.start>now&&e.start-now<=HOUR)add('planning'+e.start,'50× starts within an hour','Check your ad queue and event times.','page:events')
- if(e.end===null&&e.start<=now&&now-e.start<HOUR)add('confirm'+e.start,'50× start time reached','Check Atlas Earth and add the remaining time when available.','page:events')
- if(e.start<=now&&e.end>now&&!x.active?.super)add('window'+e.start,'Planned 50× window','Confirm the event in Atlas Earth and log boosted time.','page:events')
+ if(e.estimated&&e.start<=now&&now<e.end)add('confirm'+e.start,'50× end time estimated','Tracking logged boosts at 50×. Confirm the remaining time in Atlas Earth.','page:events')
+ if(e===x.live&&!x.active)add('window'+e.start,'50× available · no boost active','Watch an ad in the game, then log it here.','page:9')
  }
  const end=x.active?.end||x.intervals.filter(v=>v.end<=now).at(-1)?.end
  if(x.active&&end-now<=p.lead*60000)add('soon'+end,'Boost ending soon','Your full stack ends at '+endLabel(end)+'.','page:9')
@@ -284,14 +284,15 @@ async function toggleDesktop(){
 let alertTimer
 function refreshAlerts(deliver=false){
  const list=currentAlerts(),state=noticeState(),fresh=list.filter(r=>!(state.seen||[]).includes(r.id))
- if(!fresh.length)$('notice').hidden=true
+ const banner=$('notice')
+ if(!fresh.some(r=>r.id===banner.dataset.alertId))banner.hidden=true
  const bell=$('notify')
  bell.dataset.count=fresh.length||''
  bell.setAttribute('aria-label','Notifications'+(fresh.length?', '+fresh.length+' unread':''))
  if(!deliver||modal.open)return
  const pending=fresh.filter(r=>!(state.sent||[]).includes(r.id))
  if(!pending.length)return
- const banner=$('notice')
+ banner.dataset.alertId=pending[0].id
  banner.textContent=pending[0].title+' · View alerts ›';banner.hidden=false
  clearTimeout(alertTimer);alertTimer=setTimeout(()=>banner.hidden=true,7000)
  if(state.desktop&&canNotify()&&Notification.permission==='granted'){
@@ -307,7 +308,7 @@ function alertCenter(replace=false){
  const check=(key,label)=>'<label class="check"><input type="checkbox" name="'+key+'" '+(p[key]?'checked':'')+'>'+label+'</label>'
  const available=canNotify(),on=state.desktop&&available&&Notification.permission==='granted'
  const body=(list.length?list.map(r=>button('alertGo:'+r.act.split(':')[1],'<span>'+esc(r.title)+'<small>'+esc(r.body)+'</small></span>›','dailyItem')).join(''):'<div class="dayBox">You’re caught up.<small>No reminders due right now.</small></div>')+
- '<h3>Reminders</h3>'+check('boost','Boost expiry')+'<select name="lead" aria-label="Boost warning">'+[0,5,10,15,30].map(m=>'<option value="'+m+'" '+(p.lead===m?'selected':'')+'>'+(m?m+' min before and at expiry':'At expiry only')+'</option>').join('')+'</select>'+check('payout','Withdrawal target reached')+check('goal','Goal reached')+check('daily','Daily wallet check-in')+'<input name="time" aria-label="Daily reminder time" type="time" required value="'+p.time+'">'+
+ '<h3>Reminders</h3>'+check('boost','Boost expiry and 50× events')+'<select name="lead" aria-label="Boost warning">'+[0,5,10,15,30].map(m=>'<option value="'+m+'" '+(p.lead===m?'selected':'')+'>'+(m?m+' min before and at expiry':'At expiry only')+'</option>').join('')+'</select>'+check('payout','Withdrawal target reached')+check('goal','Goal reached')+check('daily','Daily wallet check-in')+'<input name="time" aria-label="Daily reminder time" type="time" required value="'+p.time+'">'+
  '<p id="desktopInfo">Local time · Active player only. Keep this tab open. Sleeping tabs may delay alerts. '+(available?'Browser alerts can appear on your lock screen.':'Use in-app reminders in this browser.')+'</p>'+(available?button('desktop',on?'Turn off browser alerts':'Enable browser alerts','soft wide'):'')
  const old=replace?new FormData(modal.querySelector('form')):null
  show('Notifications',body,'Save reminders',d=>{s.alerts=alertPrefs({boost:!!d.boost,daily:!!d.daily,payout:!!d.payout,goal:!!d.goal,time:d.time,lead:+d.lead})})
