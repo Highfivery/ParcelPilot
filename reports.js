@@ -224,36 +224,82 @@ function eventWithEnd(item,end){
  const hours=Math.min(item.hours??0,Math.max(0,(end-item.start)/HOUR))
  return {start:item.start,end,hours}
 }
+function eventTimerFields(ending){
+ return `<label><span id="timerLabel">Event ${ending?'ends':'begins'} in</span><input name="timerText" autocomplete="off" placeholder="${ending?'1D 4H 25M 4S':'6D 3H 26M 4S'}" required></label>
+ <small id="timerHelp">${ending?'Type or paste the remaining time from Super Rent Boost.':'Paste the game timer or type it here. You can save just the start and add the end later.'}</small>
+ <label for="eventSeen">When you saw the timer</label> <button type="button" id="resetClock" class="soft">Use now</button><input id="eventSeen" name="seen" required type="datetime-local" step="1" value="${readingTime(Date.now())}">
+ <small>Using a screenshot? Set the date and time it was taken.</small>
+`
+}
+function eventTimerAt(value,seen,ending){
+ const raw=value.trim().replace(ending?/^event\s+ends\b\s*/i:/^event\s+begins\b\s*/i,'')
+ const delay=parseEventTimer(raw)
+ return delay===null?NaN:eventLocalTime(seen)+delay
+}
+function setEventMode(timer){
+ for(const [id,btn,on] of [['relativeEvent','byTimer',timer],['exactEvent','byDate',!timer]]){
+ $(id).hidden=!on
+ $(id).querySelectorAll('input').forEach(input=>input.disabled=!on)
+ $(btn).classList.toggle('selected',on)
+ $(btn).setAttribute('aria-pressed',String(on))
+ }
+}
 function eventEndForm(i){
  const item=s.events[i],slot=eventWindows()[i]
- const [date,time]=readingTime(slot.end).split('T')
+ let exactEnd=slot.end
+ const [date,time]=readingTime(exactEnd).split('T')
+ let timer=false
  show(slot.estimated?'Add end date':'Edit end date',`
- <p>Starts · ${eventDate(item.start)}</p>
- ${slot.estimated?'<small>The suggested end is an estimate. Adjust it or save it to confirm.</small>':''}
+ <div class="segments eventMode"><button type="button" id="byDate">Date & time</button><button type="button" id="byTimer">Game countdown</button></div>
+ <small>Starts · ${eventDate(item.start)}</small>
+ <div id="relativeEvent">${eventTimerFields(true)}</div>
+ <div id="exactEvent">
+ ${slot.estimated?'<small>Saving replaces the estimated end with this date and time.</small>':''}
  <div class="eventEndInputs">
  <label>End date<input name="endDate" type="date" required value="${date}"></label>
  <label>End time<input name="endTime" type="time" required step="1" value="${time}"></label>
  </div>
+ </div>
  ${item.start<Date.now()?'<button type="button" class="soft" id="endedNow">Ended just now</button>':''}
  <div class="eventPreview" id="eventPreview" aria-live="polite"></div>
- <p id="eventWarn" class="loss" role="alert"></p>`,'Save end date',()=>saveEvent(i,draft()))
+ <p id="eventWarn" class="loss" role="alert"></p>`,'Save end date',()=>{
+ const e=draft()
+ if(timer&&!Number.isFinite(e.end))return warn('eventWarn','Check the countdown and the time you saw it.')
+ return saveEvent(i,e)
+ })
  const form=modal.querySelector('form'),f=form.elements
  function draft(){
+ if(timer)return eventWithEnd(item,eventTimerAt(f.timerText.value,f.seen.value,true))
  const value=f.endDate.value+'T'+f.endTime.value
- return eventWithEnd(item,eventLocalTime(value,slot.end))
+ return eventWithEnd(item,eventLocalTime(value,exactEnd))
  }
  function preview(){
  const e=draft()
  $('eventWarn').textContent=''
+ if(timer&&!Number.isFinite(e.end)){
+ $('eventPreview').textContent=f.timerText.value?'Check the countdown and capture time. Try 1D 4H 25M 4S.':'Enter the countdown to see the local end time.'
+ return
+ }
  $('eventPreview').textContent=!Number.isFinite(e.end)?'Choose a valid local date and time.':e.end<=e.start?'The end must be after the start.':
  'Ends · '+eventDate(e.end)+'\nDuration · '+stackLength(e.end-e.start)+(e.hours<item.hours?'\nYour boost target will be shortened to fit.':'')
  }
- if($('endedNow'))$('endedNow').onclick=()=>{
- const [date,time]=readingTime(Date.now()).split('T')
- f.endDate.value=date;f.endTime.value=time;preview()
+ function mode(relative,exact){
+ if(!relative&&timer&&exact==null)exact=draft().end
+ if(Number.isFinite(exact)){
+ exactEnd=exact
+ const [date,time]=readingTime(exactEnd).split('T')
+ f.endDate.value=date;f.endTime.value=time
  }
- form.oninput=preview
+ timer=relative
+ setEventMode(timer)
  preview()
+ }
+ $('byTimer').onclick=()=>mode(true)
+ $('byDate').onclick=()=>mode(false)
+ $('resetClock').onclick=()=>{f.seen.value=readingTime(Date.now());preview()}
+ if($('endedNow'))$('endedNow').onclick=()=>mode(false,Date.now())
+ form.oninput=preview
+ mode(slot.estimated&&item.start<=Date.now()&&slot.end>Date.now())
 }
 function eventForm(i){
  const item=s.events?.[i],t=new Date()
@@ -265,10 +311,7 @@ function eventForm(i){
  <div id="relativeEvent">
  ${item?'':'<label class="check"><input type="checkbox" name="liveNow">Event already started</label><label id="liveStart" hidden>Started at<input type="datetime-local" name="started" step="1" required value="'+readingTime(Date.now())+'"><small>Set the actual start to include earlier ads.</small></label>'}
  ${ending?'<p>Started · '+eventDate(start)+'</p>':''}
- <label><span id="timerLabel">Event ${ending?'ends':'begins'} in</span><input name="timerText" autocomplete="off" placeholder="${ending?'3H 26M 4S':'6D 3H 26M 4S'}" required></label>
- <small id="timerHelp">${ending?'Enter the remaining time shown in the game.':'Paste the game timer or type it here. You can save just the start and add the end later.'}</small>
- <label for="eventSeen">When you saw the timer</label> <button type="button" id="resetClock" class="soft">Use now</button><input id="eventSeen" name="seen" required type="datetime-local" step="1" value="${readingTime(Date.now())}">
- <small>For a screenshot, use the time it was taken.</small>
+ ${eventTimerFields(ending)}
  <details class="fold" id="eventDuration" ${ending?'hidden':end?'open':''}><summary>Add a known duration (optional)</summary><label>Event duration in hours<input name="duration" type="number" min="0.01" step="any" placeholder="Leave blank if unknown" value="${end?(end-start)/HOUR:''}"></label>
  <div class="lengthOptions">${[24,32,48].map(h=>'<button class="soft" type="button" data-hours="'+h+'">'+h+'h</button>').join('')}</div></details>
  </div>
@@ -282,8 +325,7 @@ function eventForm(i){
  const form=modal.querySelector('form'),f=form.elements
  function times(){
  if(!timer)return {start:eventLocalTime(f.start.value,start),end:f.end.value?eventLocalTime(f.end.value,end):null}
- const delay=parseEventTimer(f.timerText.value)
- const at=delay==null?NaN:+new Date(f.seen.value)+delay
+ const at=eventTimerAt(f.timerText.value,f.seen.value,ending)
  if(ending)return {start:item?start:+new Date(f.started.value),end:at}
  return {start:at,end:f.duration.value?at+Math.round(+f.duration.value*HOUR):null}
  }
@@ -296,7 +338,7 @@ function eventForm(i){
  f.duration.disabled=ending||!timer
  $('timerLabel').textContent=ending?'Event ends in':'Event begins in'
  $('timerHelp').textContent=ending?'Enter the remaining time shown in the game.':'Save the start alone or add a known duration below.'
- f.timerText.placeholder=ending?'3H 26M 4S':'6D 3H 26M 4S'
+ f.timerText.placeholder=ending?'1D 4H 25M 4S':'6D 3H 26M 4S'
  }
  $('eventWarn').textContent=''
  const {start,end}=times()
@@ -317,12 +359,7 @@ function eventForm(i){
  }
  }
  timer=relative
- for(const [id,btn,on] of [['relativeEvent','byTimer',timer],['exactEvent','byDate',!timer]]){
- $(id).hidden=!on
- $(id).querySelectorAll('input').forEach(input=>input.disabled=!on)
- $(btn).classList.toggle('selected',on)
- $(btn).setAttribute('aria-pressed',String(on))
- }
+ setEventMode(timer)
  preview()
  }
  $('byTimer').onclick=()=>mode(true)
@@ -387,7 +424,7 @@ function eventPlanner(){
  }
  const heading=live?'50× boost in progress':next?'Next boost · '+clockLabel(next.start):'No upcoming events yet'
  return reportHero('Super Rent Boost',heading,'Save the countdown or local dates from Atlas Earth. Your logged boosts switch to 50× automatically for the event.',button('addEvent','+ Plan event','soft'))+
- '<div class="grid equal">'+upcoming.map(renderEvent).join('')+card('How to track events','<p>Watch ads in the game and log them as usual. Even time already stacked switches to 50× when the event starts. Your regular tier resumes when it ends.</p><p>If you only know the start, we estimate '+assumedEventHours+' hours or stop at the next event, whichever comes first. Choose Add end date to confirm the actual end.</p><small>Event estimates use current holdings and passport. Reminders work while ParcelPilot is open.</small>'+button('alerts','Reminder settings','wide'))+
+ '<div class="grid equal">'+upcoming.map(renderEvent).join('')+card('How to track events','<p>Watch ads in the game and log them as usual. Even time already stacked switches to 50× when the event starts. Your regular tier resumes when it ends.</p><p>If you only know the start, we estimate '+assumedEventHours+' hours or stop at the next event, whichever comes first. Choose Add end date to enter the game countdown or the exact end time.</p><small>Event estimates use current holdings and passport. Reminders work while ParcelPilot is open.</small>'+button('alerts','Reminder settings','wide'))+
  '</div>'+(pastEvents.length?'<details class="fold pastEvents"><summary>Past events ('+pastEvents.length+')</summary><div class="grid equal">'+pastEvents.map(renderEvent).join('')+'</div></details>':'')
 }
 function openReport(i){
