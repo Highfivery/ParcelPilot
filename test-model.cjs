@@ -33,6 +33,19 @@ async function run(){
  assert.equal(parseEventTimer('1h 60m'),null)
  assert.equal(parseEventTimer(''),null)
  assert.equal(parseEventTimer('3m'),180000)
+ const seen='2026-12-24T11:34:56',finish=+new Date('2026-12-25T16:00:00')
+ for(const timer of ['1D 4H 25M 4S','EVENT ENDS 1D 4H 25M 4S','1:04:25:04','28h25m4s']){
+ assert.equal(eventTimerAt(timer,seen,true),finish)
+ }
+ assert.equal(eventTimerAt('Event begins 2h',seen,false),+new Date(seen)+2*HOUR)
+ assert.equal(eventTimerAt('0s',seen,true),+new Date(seen))
+ assert.equal(eventTimerAt('1D','2026-03-07T12:00',true),+new Date('2026-03-08T13:00'))
+ assert(Number.isNaN(eventTimerAt('1h','',true)))
+ for(const bad of ['','EVENT BEGINS 30M','1D 4H 90M 4S','EVENT ENDS']){
+ assert(Number.isNaN(eventTimerAt(bad,seen,true)))
+ }
+ assert.match(eventTimerFields(true),/Event ends in/)
+ assert.match(eventTimerFields(false),/Event begins in/)
  assert.equal(eventClock(now+delay,now+delay+DAY,now),'Starts in 6d 3h 26m 4s')
  assert.equal(eventClock(now,now+HOUR,now),'Ends in 1h 0m 0s')
  assert.equal(eventClock(now-HOUR,now,now),'Finished')
@@ -477,7 +490,10 @@ async function run(){
  assert.equal(s.events[0].hours,1)
  assert.equal(boostStats(now).active.super,false)
  assert.equal(boostStats(now).special,HOUR)
- saveEvent(0,eventWithEnd(s.events[0],end))
+ const corrected=eventTimerAt('EVENT ENDS 3H',readingTime(now),true)
+ saveEvent(0,eventWithEnd(s.events[0],corrected))
+ assert.equal(s.events[0].start,start)
+ assert.equal(s.events[0].end,Math.floor(end/1000)*1000)
  assert.equal(s.events[0].hours,1)
  assert.equal(boostStats(now).active.super,true)
  for(const data of [{version:2,profile:s},{app:'ParcelPilot',version:3,created:now,users:[s,s],active:1}]){

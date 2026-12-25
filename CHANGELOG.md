@@ -1,5 +1,9 @@
 # Changelog
 
+## Event end countdowns
+
+- Added Game countdown to Add end date and Edit end date. A live event with an estimated end opens directly on the countdown. Enter the time remaining or paste the Event Ends line, adjust the observation time for screenshots and confirm the calculated end.
+
 ## Event end dates
 
 - Added direct end date and time editing on upcoming, live and past event cards, with a shortcut for an event that just ended. The event planner now opens on the date fields. Game countdown entry remains available.

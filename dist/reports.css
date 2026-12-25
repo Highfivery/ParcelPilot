@@ -73,9 +73,11 @@
 .eventEndInputs input,#exactEvent input{min-width:0;max-width:100%;min-height:44px}
 dialog #liveStart[hidden],dialog #eventDuration[hidden]{display:none}
 dialog .eventMode{display:flex;margin:12px 0;width:100%}
-dialog .eventMode button{flex:1;font-size:13px}
+dialog .eventMode button{flex:1;font-size:13px;min-height:44px}
 dialog .eventMode [aria-pressed=true]{background:var(--paper);color:var(--purple);box-shadow:0 2px 7px #14124214}
-#resetClock{padding:5px 9px;font-size:12px;margin-left:6px}
+#resetClock,#endedNow{min-height:44px}
+#resetClock{padding:5px 9px;font-size:13px;margin-left:6px}
+#eventSeen{min-width:0;max-width:100%;min-height:44px}
 .lengthOptions{display:flex;gap:8px;margin:8px 0}
 .lengthOptions button{flex:1;padding:7px}
 .eventPreview{margin:14px 0;padding:13px;border-radius:14px;white-space:pre-line;background:var(--bg);font-size:13px;line-height:1.65;font-variant-numeric:tabular-nums}
