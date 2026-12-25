@@ -1,9 +1,9 @@
 // The first two declarations are refreshed by version-assets.py.
-const revision = 'bd596a679631d1b6bd3c'
+const revision = 'c288884049da890143ac'
 const files = {
   "analytics.css?v=a69a590f230e": "sha256-pppZDyMOm6uKkmabuULjyzaoiuCZeiwgaDs1eYCMAdI=",
   "analytics.js?v=d930cb5dcb72": "sha256-2TDLXctyQMY+ZUFQ6Lo99mEftalYF2l1ngNEyM2vFRo=",
-  "app.js?v=6cb09b5760be": "sha256-bLCbV2C+TUT390O0xENB1Qbht6r8iCoD2iauRpNc3y0=",
+  "app.js?v=321bb47cdcd7": "sha256-Mhu0fNzX8h4Qh8PXZkxIDPnJ5TuBnpNh+WmYMkVSEdo=",
   "apple-touch-icon.png": "sha256-Bdbzjy6TF3ssc20Vw+dX3Uu1EM7y3/52HXyC8n+40bU=",
   "art.js?v=6e7236a72fed": "sha256-bnI2py/tqR4JEkV6Uocz6Gb8GvLjW6HRqDhiqKoSIpU=",
   "backups.js?v=1d4ec8e9eee5": "sha256-HU7I6e7l9TaaK94vM2MykSvlZxJQoNucU4ZESIKPSUo=",
@@ -14,7 +14,7 @@ const files = {
   "icon-512.png": "sha256-d9AYo0t/L2esXcMNZ9geXcbKAlF/MjOXvCyrANIjujs=",
   "icon-maskable.png": "sha256-0NCPNlPuShqTrvPER90ztxDEMx2qESpn3eAYbTxSVag=",
   "income.js?v=7313eb4a2d48": "sha256-cxPrSi1IoVTQwzVsHGvRNLZX1nvtzvBb75W4isgv/Go=",
-  "index.html": "sha256-lQG3G8oHvj7Otvnv0lEOaUVMcZCUep96qiWbufj6zqs=",
+  "index.html": "sha256-RrfTTfNwzDmRSFpedcPoLlhKcKSkxxwciRubjJuM12Y=",
   "insights.css?v=33268926d7e2": "sha256-MyaJJtfia/lFhD3o4r8hjsU5SQo2gI6/uWH8pWUdlNs=",
   "insights.js?v=f314c6b8443e": "sha256-8xTGuEQ+L4FL/nrIZef4eyuZqsJwL/dg7nVw0HSfO7s=",
   "interface.css?v=bb6c2d6fc0ba": "sha256-u2wtb8C69DeLiK9JNVqxO6ya0Cd+ZRfq/+7A3Ww2Kc4=",
@@ -29,8 +29,8 @@ const files = {
   "polish.css?v=15c3123d5134": "sha256-FcMSPVE0zLqQNXhFoo6zYXPb0VIG4R/5Tns6SzJHAJY=",
   "portfolio.js?v=c9611b283de2": "sha256-yWEbKD3iY98QBG5ZbELz6/+hN+0IwIpilF/h506W68w=",
   "pwa.js?v=eb10a588f960": "sha256-6xCliPlg/GAZUSV0FWNk/NujWpSq1mETacnE6+pK4ts=",
-  "reports.css?v=ec42126ea982": "sha256-7EISbqmCTZW8iLEI2NIy2Xz/vl/JeQdZH1M7BoFSLak=",
-  "reports.js?v=2991ccdc2d52": "sha256-KZHM3C1SmOxNgopYFDj3i1QJO005h3880TzCfYNTxb8=",
+  "reports.css?v=28cfaacdebbc": "sha256-KM+qzeu88/aTWi3jDCmJjS/xXWAC228+g0W4H/IOP2c=",
+  "reports.js?v=5f125b43023f": "sha256-XxJbQwI/PGmRVDKl5ywn3z+lcUNojOYrRltnL1gOc5c=",
   "scan.js?v=f8e3efbd38b2": "sha256-+OPvvTiykPrgfncGFv4dAhBP031Qh1KR8AZdYovQbFc=",
   "season.css?v=f0dcbc32b3fc": "sha256-8Ny8MrP8c2J7fEZPeU7/yeELLA9LG/mDLgEi86nRqAg=",
   "season.js?v=3b3d03854370": "sha256-Oz0DhUNw170ouXAMgIgvwb/GDJKxjQYxuehdpmFJ6Rk=",

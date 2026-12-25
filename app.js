@@ -269,6 +269,7 @@ function act(a,j,stamp){
  case 'reportAccuracy':dash.range=5;dash.tab=0;page=8;render(true,false,false);document.querySelector('.accuracyTarget')?.scrollIntoView({block:'center'});return
  case 'addEvent':return eventForm(-1)
  case 'editEvent':return eventForm(i)
+ case 'eventEnd':return eventEndForm(i)
  case 'removeEvent':return show('Remove event?','<p>Your ads stay logged. Estimated rent since your last game update and event coverage will be recalculated.</p><p class="loss" id="eventWarn"></p>','Remove',()=>recompute(s.boosts,s.events.filter((_,j)=>i!==j),'eventWarn'))
  case 'alerts':return alertCenter()
  case 'desktop':return toggleDesktop()
