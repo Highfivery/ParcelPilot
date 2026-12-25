@@ -32,8 +32,9 @@ function withdrawalPage(){
  ${button('sync','Update balances','soft wide')}<small>${balanceLabel}</small>`,button('instructions','How to redeem'),'nextPay')}
  ${card('Cash received',row('Completed withdrawals',money(p.received))+row('Purchases logged',money(cost))+row('Net cash flow',delta(p.received-cost))+memberRow()+
  '<p>Only completed payouts count toward cash flow. Include purchases and withdrawals from the same period. Lifetime rent stays unchanged.</p>',button('page:3','View ROI'))}
+ ${card('Stocks vs. parcels','<p>Compare your '+money(p.target)+' goal with new land or track investments from received withdrawals.</p>',button('report:5','Investments ›','soft'),'full')}
  ${conversionCard()}
- ${card('Withdrawal history',history.length?history.map(x=>`<div class="payRow"><div><strong>${money(x.amount)}</strong><small>${shortDate(x.date)}${x.note?' · '+esc(x.note):''}</small></div><div><span class="tag ${x.paid?'gain':''}">${x.paid?'Received':'Pending'}</span>${x.paid?'':button('paid:'+x.i,'Mark received','soft')}${button('editPay:'+x.i,'Edit')}</div></div>`).join(''):'<p>No withdrawals recorded yet. After redeeming in Atlas Earth, log the request here and mark it received when it arrives.</p>',button('pay','+ Add entry'),'full')}
+ ${card('Withdrawal history',history.length?history.map(x=>`<div class="payRow"><div><strong>${money(x.amount)}</strong><small>${shortDate(x.date)}${x.note?' · '+esc(x.note):''}</small></div><div><span class="tag ${x.paid?'gain':''}">${x.paid?'Received':'Pending'}</span>${x.paid?investments.payoutLink(x.i):button('paid:'+x.i,'Mark received','soft')}${button('editPay:'+x.i,'Edit')}</div></div>`).join(''):'<p>No withdrawals recorded yet. After redeeming in Atlas Earth, log the request here and mark it received when it arrives.</p>',button('pay','+ Add entry'),'full')}
  </div>`
 }
 function logPayout(index=-1,recommended=0){
@@ -50,6 +51,7 @@ function logPayout(index=-1,recommended=0){
  ` ,'Save withdrawal',d=>{
  const r={date:d.date,amount:+d.amount,paid:d.status==='Received',note:d.note.trim()}
  if(editing){
+ if(!investments.fits(index,r))return warn('payWarn','Check linked investments. Keep this withdrawal received, dated on or before the first trade and large enough to cover all trades.')
  const diff=d.adjust?r.amount-item.amount:0
  if(diff>s.cash)return warn('payWarn','Not enough rent to increase this deduction.')
  s.cash-=diff;r.deducted=item.deducted&&(!diff&&item.amount===r.amount||!!d.adjust)

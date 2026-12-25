@@ -128,7 +128,7 @@ function attribution(){
 function ledger(){
  const {valid,packs,events}=attribution()
  const invested=sum(s.logs,x=>x.price),gain=sum(packs,x=>x.earned),year=sum(packs,x=>x.year)
- const itemHistory=events.reverse().map(r=>row(assetLabel(r)+'<small>'+shortDate(r.date)+' · '+fmt(r.cost)+' AB · '+(r.source<0?'Wallet':'Pack #'+(r.source+1))+'</small>',(valid?delta(r.year)+'/yr':'—')+button('asset:'+r.i,'Edit'))).join('')
+ const itemHistory=events.reverse().map(r=>row(assetLabel(r)+'<small>'+shortDate(r.date)+' · '+fmt(r.cost)+' AB · '+(r.source<0?'Wallet':'Pack #'+(r.source+1))+'</small>',(valid?delta(r.year)+'/yr':'—')+(valid&&!r.b&&r.cost&&r.c+r.r+r.e+r.l?button('investLand:'+r.i,'Compare stock'):'')+button('asset:'+r.i,'Edit'))).join('')
  const packHistory=s.logs.map((r,i)=>{
  const p=packs[i],left=r.price-p.earned
  return `<details class="pack fold" data-pack="${i}" ${i===s.logs.length-1?'open':''}><summary><span>#${i+1} · ${esc(r.note||fmt(r.ab)+' AB')}<small>${shortDate(r.date)} · ${fmt(p.ab)} / ${fmt(r.ab)} AB linked</small></span><span>${money(r.price)}<small>${p.ab&&valid?percent(-left,r.price)+' ROI':'Awaiting links'}</small></span></summary><div class="head"><b>Purchase details</b>${button('record:'+i,r.club!=null?'Edit payment':'Edit pack')}</div>
@@ -172,7 +172,7 @@ function parcelStatsCard(days,to=today()){
  const {list,valid,count,cost,year,byRarity}=parcelStats(days,to)
  const mix=byRarity.map((n,i)=>'<div><i style="background:'+colors[i]+'"></i>'+names[i]+' <b>'+fmt(n)+'</b></div>').join('')
  const stats='<div class="parcelTotals">'+[['Parcels bought',fmt(count)],['AB spent',fmt(+cost.toFixed(1))],['Avg. AB / parcel',fmt(+(cost/count||0).toFixed(1))],['Rent change / year',valid?delta(year):'—']].map(([a,b])=>'<div><small>'+a+'</small><strong>'+b+'</strong></div>').join('')+'</div>'
- const history=list.reverse().map(r=>row(shortDate(r.date)+'<small>'+assetLabel(r)+' · '+fmt(r.cost)+' AB'+(r.b?' total':'')+'</small>',(valid?delta(r.landYear)+'/yr':'—')+button('asset:'+r.i,'Edit'))).join('')
+ const history=list.reverse().map(r=>row(shortDate(r.date)+'<small>'+assetLabel(r)+' · '+fmt(r.cost)+' AB'+(r.b?' total':'')+'</small>',(valid?delta(r.landYear)+'/yr':'—')+(valid&&!r.b&&r.cost&&r.c+r.r+r.e+r.l?button('investLand:'+r.i,'Compare stock'):'')+button('asset:'+r.i,'Edit'))).join('')
  return card('Parcel purchases · '+days+' days',count?stats+'<div class="parcelMix">'+mix+'</div><small>'+(valid?'Estimated annual change uses your boost forecast and the tier at each purchase.':'Reconcile logged purchases with your holdings to calculate rent.')+(list.some(r=>r.b)?' Mixed costs are split by standard prices. Parcels are counted before badges.':'')+'</small><details class="fold"><summary>Purchase history ('+list.length+')</summary>'+history+'</details>':'<p>No parcel purchases logged in this period. Log your first purchase to track rarity, AB spent and rent changes.</p>',button('parcels','+ Log purchase','soft'),'full')
 }
 function parcelInputs(r){
@@ -244,7 +244,7 @@ function changeAsset(index,a){
  page=3
 }
 function conversionCard(){
- return card('Rent converted to Bucks',s.converted.length?s.converted.map((x,i)=>row(usd(x.amount)+' → '+fmt(x.ab)+' AB',shortDate(x.date)+button('undoConvert:'+i,'Remove'))).reverse().join(''):'<p>Track rent you exchange for Atlas Bucks separately from new money spent.</p>',button('convert','+ Log conversion'),'full')
+ return card('Rent converted to Bucks',s.converted.length?s.converted.map((x,i)=>row(usd(x.amount)+' → '+fmt(x.ab)+' AB',shortDate(x.date)+button('investConversion:'+i,'Compare stock')+button('undoConvert:'+i,'Remove'))).reverse().join(''):'<p>Track rent you exchange for Atlas Bucks separately from new money spent.</p>',button('convert','+ Log conversion'),'full')
 }
 function openRentExchangeForm(amount=1){
  show('Log rent conversion',`<p>Record a conversion you made in Atlas Earth. It is reinvested rent, not a new cash purchase.</p>
