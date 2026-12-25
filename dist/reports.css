@@ -68,6 +68,9 @@
 
 @media(min-width:1100px){.wins{grid-template-columns:repeat(5,minmax(0,1fr))}}
 
+.eventPreview .eventEndAction{display:block;margin-top:10px;min-height:44px;padding:10px 14px}
+.eventEndInputs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(165px,100%),1fr));gap:0 12px}
+.eventEndInputs input,#exactEvent input{min-width:0;max-width:100%;min-height:44px}
 dialog #liveStart[hidden],dialog #eventDuration[hidden]{display:none}
 dialog .eventMode{display:flex;margin:12px 0;width:100%}
 dialog .eventMode button{flex:1;font-size:13px}

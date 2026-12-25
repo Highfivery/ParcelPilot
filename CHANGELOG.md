@@ -1,5 +1,9 @@
 # Changelog
 
+## Event end dates
+
+- Added direct end date and time editing on upcoming, live and past event cards, with a shortcut for an event that just ended. The event planner now opens on the date fields. Game countdown entry remains available.
+
 ## Automatic 50× tracking
 
 - Unified ad logging and applied saved 50× events to existing and queued time, including partial ads and events that happen while the app is closed.

@@ -204,13 +204,64 @@ function eventClock(start,end,now=Date.now()){
  return (active?'Ends in ':'Starts in ')+(n>=86400?Math.floor(n/86400)+'d ':'')+Math.floor(n/3600)%24+'h '+Math.floor(n/60)%60+'m '+n%60+'s'
 }
 const eventDate=t=>new Date(t).toLocaleString('en-US',{weekday:'short',month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit',second:'2-digit',timeZoneName:'short'})
+// Keep an unchanged timestamp intact across DST folds and sub-second imports.
+function eventLocalTime(value,original){
+ if(!value)return NaN
+ const local=value.length===16?value+':00':value
+ if(original!=null&&readingTime(original)===local)return original
+ const time=+new Date(local)
+ return Number.isFinite(time)&&readingTime(time)===local?time:NaN
+}
+function saveEvent(i,e){
+ if(!Number.isFinite(e.start)||e.end!==null&&!Number.isFinite(e.end))return warn('eventWarn','Choose a valid local date and time.')
+ if(e.end!==null&&e.end<=e.start)return warn('eventWarn','The end must be after the start.')
+ if(!validEvent(e))return warn('eventWarn','Keep planned hours within the event.')
+ const next=(s.events||[]).filter((v,j)=>j!==i)
+ if(next.some(v=>eventConflict(e,v)))return warn('eventWarn','These times overlap another saved event.')
+ return recompute(s.boosts,[...next,e].sort((a,b)=>a.start-b.start),'eventWarn')
+}
+function eventWithEnd(item,end){
+ const hours=Math.min(item.hours??0,Math.max(0,(end-item.start)/HOUR))
+ return {start:item.start,end,hours}
+}
+function eventEndForm(i){
+ const item=s.events[i],slot=eventWindows()[i]
+ const [date,time]=readingTime(slot.end).split('T')
+ show(slot.estimated?'Add end date':'Edit end date',`
+ <p>Starts · ${eventDate(item.start)}</p>
+ ${slot.estimated?'<small>The suggested end is an estimate. Adjust it or save it to confirm.</small>':''}
+ <div class="eventEndInputs">
+ <label>End date<input name="endDate" type="date" required value="${date}"></label>
+ <label>End time<input name="endTime" type="time" required step="1" value="${time}"></label>
+ </div>
+ ${item.start<Date.now()?'<button type="button" class="soft" id="endedNow">Ended just now</button>':''}
+ <div class="eventPreview" id="eventPreview" aria-live="polite"></div>
+ <p id="eventWarn" class="loss" role="alert"></p>`,'Save end date',()=>saveEvent(i,draft()))
+ const form=modal.querySelector('form'),f=form.elements
+ function draft(){
+ const value=f.endDate.value+'T'+f.endTime.value
+ return eventWithEnd(item,eventLocalTime(value,slot.end))
+ }
+ function preview(){
+ const e=draft()
+ $('eventWarn').textContent=''
+ $('eventPreview').textContent=!Number.isFinite(e.end)?'Choose a valid local date and time.':e.end<=e.start?'The end must be after the start.':
+ 'Ends · '+eventDate(e.end)+'\nDuration · '+stackLength(e.end-e.start)+(e.hours<item.hours?'\nYour boost target will be shortened to fit.':'')
+ }
+ if($('endedNow'))$('endedNow').onclick=()=>{
+ const [date,time]=readingTime(Date.now()).split('T')
+ f.endDate.value=date;f.endTime.value=time;preview()
+ }
+ form.oninput=preview
+ preview()
+}
 function eventForm(i){
  const item=s.events?.[i],t=new Date()
  t.setMinutes(0,0,0);t.setHours(t.getHours()+1)
  const start=item?.start??+t,end=item?.end??null
- let ending=!!item&&start<=Date.now(),timer=!item||ending&&!end
+ let ending=!!item&&start<=Date.now(),timer=false
  show(item?'Edit 50× window':'Plan Super Rent Boost',`
- <div class="segments eventMode"><button type="button" id="byTimer">${ending?'Ends in':'Game countdown'}</button><button type="button" id="byDate">Date & time</button></div>
+ <div class="segments eventMode"><button type="button" id="byDate">Date & time</button><button type="button" id="byTimer">${ending?'Ends in':'Game countdown'}</button></div>
  <div id="relativeEvent">
  ${item?'':'<label class="check"><input type="checkbox" name="liveNow">Event already started</label><label id="liveStart" hidden>Started at<input type="datetime-local" name="started" step="1" required value="'+readingTime(Date.now())+'"><small>Set the actual start to include earlier ads.</small></label>'}
  ${ending?'<p>Started · '+eventDate(start)+'</p>':''}
@@ -221,19 +272,16 @@ function eventForm(i){
  <details class="fold" id="eventDuration" ${ending?'hidden':end?'open':''}><summary>Add a known duration (optional)</summary><label>Event duration in hours<input name="duration" type="number" min="0.01" step="any" placeholder="Leave blank if unknown" value="${end?(end-start)/HOUR:''}"></label>
  <div class="lengthOptions">${[24,32,48].map(h=>'<button class="soft" type="button" data-hours="'+h+'">'+h+'h</button>').join('')}</div></details>
  </div>
- <div id="exactEvent"><label>Starts<input required type="datetime-local" step="1" name="start" value="${readingTime(start)}"></label><label>Ends (optional)<input type="datetime-local" step="1" name="end" value="${end?readingTime(end):''}"></label></div>
+ <div id="exactEvent"><label>Start date and time<input required type="datetime-local" step="1" name="start" value="${readingTime(start)}"></label><label>End date and time (optional)<input type="datetime-local" step="1" name="end" value="${end?readingTime(end):''}"></label></div>
  <div class="eventPreview" id="eventPreview" aria-live="polite"></div>
  <div id="eventGoal"><label>Hours you plan to boost<input required type="number" min="0" name="hours" step="any" value="${item?.hours??+boostStats().h.toFixed(2)}"></label><small>Zero skips the target. Only time covered by logged ads earns 50×.</small></div><p id="eventWarn" class="loss" role="alert"></p>`+(item?button('removeEvent:'+i,'Delete planned event','loss'):''),'Save event',d=>{
  const {start,end}=times(),e={start,end,hours:end===null?null:+d.hours}
  if(timer&&!Number.isFinite(ending?end:start))return warn('eventWarn','Check the countdown. Try 3H 26M 4S.')
- if(!validEvent(e))return warn('eventWarn','End after the start and keep planned hours within the event.')
- const next=(s.events||[]).filter((v,j)=>j!==i)
- if(next.some(v=>eventConflict(e,v)))return warn('eventWarn','These times overlap a saved window.')
- return recompute(s.boosts,[...next,e].sort((a,b)=>a.start-b.start),'eventWarn')
+ return saveEvent(i,e)
  })
  const form=modal.querySelector('form'),f=form.elements
  function times(){
- if(!timer)return {start:+new Date(f.start.value),end:f.end.value?+new Date(f.end.value):null}
+ if(!timer)return {start:eventLocalTime(f.start.value,start),end:f.end.value?eventLocalTime(f.end.value,end):null}
  const delay=parseEventTimer(f.timerText.value)
  const at=delay==null?NaN:+new Date(f.seen.value)+delay
  if(ending)return {start:item?start:+new Date(f.started.value),end:at}
@@ -254,13 +302,16 @@ function eventForm(i){
  const {start,end}=times()
  $('eventGoal').hidden=!(end>start)
  f.hours.disabled=!(end>start)
- if(end>start&&!f.hours.dataset.custom)f.hours.value=Math.min(item?.hours??+boostStats().h.toFixed(2),Math.floor((end-start)/HOUR*100)/100)
- $('eventPreview').textContent=!Number.isFinite(start)?(timer&&f.timerText.value?'Check the timer and capture time.':'Enter a timer to see the local start time.'):'Starts · '+eventDate(start)+'\n'+(end>start?'Ends · '+eventDate(end):end===null?'Automatic 50× for up to '+assumedEventHours+'h (estimated). Add the end when known.':ending&&timer?'Enter the remaining time.':'End must be after the start.')
+ if(end>start&&!f.hours.dataset.custom){
+ const duration=(end-start)/HOUR
+ f.hours.value=item?.hours!=null?Math.min(item.hours,duration):Math.min(+boostStats().h.toFixed(2),Math.floor(duration*100)/100)
+ }
+ $('eventPreview').textContent=!Number.isFinite(start)?(!timer?'Choose a valid local start.':f.timerText.value?'Check the timer and capture time.':'Enter a timer to see the local start time.'):'Starts · '+eventDate(start)+'\n'+(end>start?'Ends · '+eventDate(end):end===null?'Automatic 50× for up to '+assumedEventHours+'h (estimated). Add the end when known.':ending&&timer?'Enter the remaining time.':'End must be after the start.')
  }
  function mode(relative){
  if(timer&&!relative){
  const {start,end}=times()
- if(Number.isFinite(start)){
+ if(Number.isFinite(start)&&(!ending||Number.isFinite(end))){
  f.start.value=readingTime(start)
  f.end.value=end>start?readingTime(end):''
  }
@@ -321,7 +372,8 @@ function eventPlanner(){
  const goal=e.hours&&!past?'<p>'+(need>0?(possible<e.hours?'Target out of reach. Up to '+prettyH(possible)+' possible. ':'')+(extra?'About '+Math.ceil(extra)+' more one-hour ads needed.':'Your queue covers the remaining target.'):'Target met.')+'</p>':''
  const estimate=e.estimated?'<p>'+(current?'Confirm the end in Atlas Earth. ':past?'':'Start saved. ')+'Using an estimated '+prettyH(duration)+' window until you enter the end time.</p>':''
  return card(past?'Finished':current?'Live window':'Upcoming',
- '<div class="eventPreview"><b>'+eventCountdown(e,now)+'</b>Starts · '+eventDate(e.start)+'\n'+(e.estimated?'Estimated end':'Ends')+' · '+eventDate(e.end)+'</div>'+estimate+
+ '<div class="eventPreview"><b>'+eventCountdown(e,now)+'</b>Starts · '+eventDate(e.start)+'\n'+(e.estimated?'Estimated end':'Ends')+' · '+eventDate(e.end)+
+ button('eventEnd:'+e.i,e.estimated?'Add end date':'Edit end date','soft eventEndAction')+'</div>'+estimate+
  (current?'<p><b>'+(active?'Earning 50× · <span data-timer>'+boostTime(active,now)+'</span> left in stack':'No active boost')+'</b></p><div class="dialActions">'+logAdButton(active,now)+button('boostHistory','Boost history')+'</div>':'')+
  row(e.hours?'50× logged / target':'50× logged',(current?'<span id="liveEventLogged">'+eventDurationLabel(logged)+'</span>':eventDurationLabel(logged))+(e.hours?' / '+eventDurationLabel(e.hours):''))+bar(logged,e.hours||duration)+
  (!past?row('50× time queued',current?'<span id="liveEventQueued">'+eventDurationLabel(covered)+'</span>':eventDurationLabel(covered)):'')+goal+
@@ -331,11 +383,11 @@ function eventPlanner(){
  row('Earned above regular boost',rentAmount(logged*rate*(50-rates[tier(owned())])))+
  (elapsed?row('Elapsed without a boost',eventDurationLabel(missed))+row('Estimated missed uplift',rentAmount(missedRent)):'')+
  (!current?button('boostHistory','Boost history','soft wide'):''),
- button('editEvent:'+e.i,current&&e.estimated?'Add remaining time':'Edit'))
+ button('editEvent:'+e.i,'Edit event'))
  }
  const heading=live?'50× boost in progress':next?'Next boost · '+clockLabel(next.start):'No upcoming events yet'
  return reportHero('Super Rent Boost',heading,'Save the countdown or local dates from Atlas Earth. Your logged boosts switch to 50× automatically for the event.',button('addEvent','+ Plan event','soft'))+
- '<div class="grid equal">'+upcoming.map(renderEvent).join('')+card('How to track events','<p>Watch ads in the game and log them as usual. Even time already stacked switches to 50× when the event starts. Your regular tier resumes when it ends.</p><p>If you only know the start, we estimate '+assumedEventHours+' hours or stop at the next event, whichever comes first. Edit the end time to correct your totals.</p><small>Event estimates use current holdings and passport. Reminders work while ParcelPilot is open.</small>'+button('alerts','Reminder settings','wide'))+
+ '<div class="grid equal">'+upcoming.map(renderEvent).join('')+card('How to track events','<p>Watch ads in the game and log them as usual. Even time already stacked switches to 50× when the event starts. Your regular tier resumes when it ends.</p><p>If you only know the start, we estimate '+assumedEventHours+' hours or stop at the next event, whichever comes first. Choose Add end date to confirm the actual end.</p><small>Event estimates use current holdings and passport. Reminders work while ParcelPilot is open.</small>'+button('alerts','Reminder settings','wide'))+
  '</div>'+(pastEvents.length?'<details class="fold pastEvents"><summary>Past events ('+pastEvents.length+')</summary><div class="grid equal">'+pastEvents.map(renderEvent).join('')+'</div></details>':'')
 }
 function openReport(i){

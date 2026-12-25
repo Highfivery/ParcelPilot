@@ -49,7 +49,8 @@ async function run(){
  assert.throws(()=>importEvents({},{events:[pending,pending]}))
  assert(!eventConflict(pending,{start:pending.start+DAY,end:null}))
  s.events=[{...pending,start:now-10000}]
- assert.match(eventPlanner(),/Add remaining time/)
+ assert.match(eventPlanner(),/Add end date/)
+ assert.match(eventPlanner(),/data-act="eventEnd:0"/)
  importEvents(s,{events:[e]})
  assert.throws(()=>importEvents({},{events:[e,e]}))
  assert.equal(eventStats(e,now).missed,1)
@@ -104,6 +105,9 @@ async function run(){
  assert.match(eventShortcut(now),/Ends in 1h 0m 0s/)
  assert.match(eventShortcut(now+HOUR),/Est. end/)
  assert.match(eventPlanner(),/Past events \(1\)/)
+ assert.match(eventPlanner(),/data-act="eventEnd:0">Edit end date/)
+ assert.match(eventPlanner(),/data-act="eventEnd:1">Edit end date/)
+ assert.match(eventPlanner(),/data-act="eventEnd:2">Add end date/)
  s.events=[pending]
  assert.match(eventShortcut(now),/Starts in 0h 5m 0s/)
  for(const index of [2,4]){
@@ -450,6 +454,38 @@ async function run(){
  assert.equal(boostSplit(boostQueue(ads)[1],draft.intervals),'30m regular · 30m at 50×')
  }finally{Date.now=clock;s=original}
  console.log('Passed automatic SRB boundaries, idle gaps, analytics, edits, migration and backup restores')
+ }
+ {
+ const original=s,oldWarn=warn
+ try{
+ const start=now-2*HOUR,end=now+3*HOUR
+ const pending={start,end:null,hours:null},next={start:end+HOUR,end:null,hours:null}
+ s={...make('Event test'),events:[pending,next],boosts:[{start,end:start+4*HOUR}],rentRates:[],stamp:now,anchor:now}
+ warn=()=>false
+ assert.equal(eventLocalTime(readingTime(start),start),start)
+ assert.equal(eventLocalTime('2026-12-25T09:00'),+new Date(2026,11,25,9))
+ assert(Number.isNaN(eventLocalTime('2026-03-08T02:30')))
+ const fold=Date.parse('2026-11-01T01:30:00-06:00')
+ assert.equal(eventLocalTime('2026-11-01T01:30',fold),fold)
+ assert.equal(saveEvent(0,eventWithEnd(pending,start)),false)
+ assert.equal(saveEvent(0,eventWithEnd(pending,next.start+1)),false)
+ assert.equal(s.events[0].end,null)
+ saveEvent(0,eventWithEnd(pending,next.start))
+ assert.equal(boostStats(now).live.estimated,false)
+ assert.equal(s.events[0].end,next.start)
+ saveEvent(0,eventWithEnd({...s.events[0],hours:4},start+HOUR))
+ assert.equal(s.events[0].hours,1)
+ assert.equal(boostStats(now).active.super,false)
+ assert.equal(boostStats(now).special,HOUR)
+ saveEvent(0,eventWithEnd(s.events[0],end))
+ assert.equal(s.events[0].hours,1)
+ assert.equal(boostStats(now).active.super,true)
+ for(const data of [{version:2,profile:s},{app:'ParcelPilot',version:3,created:now,users:[s,s],active:1}]){
+ const restored=parseBackup(JSON.stringify(data))
+ assert.deepEqual(restored.users[restored.active].events,s.events)
+ }
+ }finally{s=original;warn=oldWarn}
+ console.log('Passed exact event dates, overlap checks, past corrections, local time and restores')
  }
  const original=JSON.stringify(s)
  s.forecastSource='logged'
