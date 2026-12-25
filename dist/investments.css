@@ -1,0 +1,58 @@
+.iv,.ivGrid,.ivStats,.ivMix{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+.ivGrid{grid-template-columns:minmax(0,1.45fr) minmax(300px,1fr);align-items:start}
+.iv .head,.ivTop,.ivTop>div,.ivChart>div{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.iv .segments{margin:0;gap:2px}
+.iv .segments button{padding:8px 12px}
+.iv h3{font-size:clamp(22px,2.1vw,30px);letter-spacing:-.04em}
+.ivStats,.ivMix{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.ivStats>div{padding:14px;border-radius:15px;background:var(--soft);color:var(--purple)}
+.ivStats>div+div{background:color-mix(in srgb,var(--green) 9%,var(--paper));color:var(--green)}
+.ivStats b{display:block;font-size:clamp(20px,2.3vw,30px);letter-spacing:-.04em;line-height:1.35;margin:4px 0}
+.ivStats,.iv .row,.iv h3,.ivPick,.iv .head{overflow-wrap:anywhere}
+.iv .row{gap:10px}
+.ivChart{margin:20px 0 10px}
+.ivChart svg{width:100%;height:158px;display:block}
+.ivChart span{display:inline-flex;align-items:center;gap:7px;font-size:13px;font-weight:600}
+.ivChart span:before{content:"";width:10px;height:10px;background:var(--purple);border-radius:50%}
+.ivChart span+span:before{background:var(--green)}
+.ivChart>div:first-child{justify-content:center;gap:18px}
+.ivChart small{font-size:12px}
+.ivPick{width:100%;text-align:left;justify-content:space-between;padding:14px;margin-top:4px;border:1px solid var(--line);font-weight:500}
+.ivPick strong{font-size:16px}
+.ivPick span:last-child{text-align:right;font-weight:650}
+.ivPick small{margin-top:4px;font-weight:400}
+.ivPick[aria-pressed=true]{background:var(--soft);color:var(--purple);border-color:var(--purple)}
+.iv details,.ivForm details{margin:14px 0}
+.iv details summary,.ivForm details summary{font-size:14px;font-weight:600;cursor:pointer}
+.ivFacts+small,.ivForm details small{margin-top:10px}
+.ivForm .ivMix label{margin:2px 0;min-width:0}
+.ivForm [hidden]{display:none!important}
+.ivForm input{min-width:0}
+.ivForm input[name=symbol]{text-transform:uppercase}
+.ivForm .check{font-weight:500}
+.ivForm .check input{flex-shrink:0}
+.ivForm #ivError:empty{display:none}
+@media(max-width:1160px){.ivGrid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:650px){
+ .ivTop>div{width:100%;flex-wrap:nowrap}
+ .ivTop button{flex:1;min-height:44px;padding:8px}
+ .ivTop .primary{flex:1.5}
+ .iv .segments button{min-height:38px;padding:6px 9px}
+ .iv .reportHero{align-items:start;flex-direction:column;padding:20px}
+ .iv .head{margin-bottom:10px}
+ .iv article{padding:16px}
+ .ivStats>div,.ivPick{padding:11px}
+ .iv small{font-size:12px}
+ .ivForm input{font-size:16px;padding:10px 7px}
+ .iv .row{font-size:14px}
+ .iv button{min-height:42px}
+ .ivGrid,.iv{gap:12px}
+}
+.ivChart .segments{display:flex;width:100%;background:var(--bg);margin-bottom:12px}
+.ivChart .segments button{flex:1;font-size:13px;min-height:36px}
+.ivChart .segments+div{justify-content:center;gap:18px}
+.ivForm #ivLookup{margin-top:12px}
+.ivForm #ivLookupState:not(:empty){margin-top:8px;color:var(--purple)}
+.dailyLinks .investmentJump{grid-column:1/-1;justify-content:center}
+@media(min-width:1350px){.dailyLinks:has(.investmentJump){grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}.dailyLinks .jump.investmentJump{grid-column:auto}}
+@media(max-width:650px){.dailyLinks .investmentJump{flex-direction:row;min-height:44px}.dailyLinks .investmentJump small{display:inline;font-weight:400;margin-left:8px}}

@@ -68,8 +68,8 @@ test('current storage wins over legacy, corrupt storage stays protected', () => 
   assert.equal(model({...old,'parcelpilot-2':'{'}, 'storageBlocked'), true)
 })
 
-test('all 18 deep links round-trip through readRoute and syncRoute', () => {
-  const routes = 'overview plan packs purchases tiers withdrawals income activity subscriptions plots performance today challenges reports health events renewals leaderboard'.split(' ')
+test('all 19 deep links round-trip through readRoute and syncRoute', () => {
+  const routes = 'overview plan packs purchases tiers withdrawals income activity subscriptions plots performance today challenges reports health events renewals leaderboard investments'.split(' ')
   const result = model({}, `
     document.querySelector = () => ({textContent:'Test'})
     JSON.stringify(${JSON.stringify(routes)}.map(key => {

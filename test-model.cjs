@@ -1,6 +1,6 @@
 // Run with node test-model.cjs. Exercise the actual offline scripts without a browser.
 const fs=require('node:fs'),assert=require('node:assert/strict')
-const source=['art','payouts','portfolio','income','boosts','goals','membership','lab','interface','plots','scan','insights','backups','drive','player-stats','analytics','season','leaderboard','reports','app'].map(x=>fs.readFileSync(__dirname+'/dist/'+x+'.js','utf8')).join('\n')
+const source=['art','payouts','portfolio','income','boosts','goals','membership','lab','interface','plots','scan','insights','backups','drive','player-stats','analytics','season','leaderboard','reports','investments','app'].map(x=>fs.readFileSync(__dirname+'/dist/'+x+'.js','utf8')).join('\n')
  .replace("const view=$('view'),modal=$('modal')","const view={},modal={}")
  .replace(/^(for\(let b of document|modal.addEventListener|document.addEventListener).*$/gm,'')
  .split("window.addEventListener('popstate'")[0]
@@ -14,6 +14,61 @@ async function run(){
  Object.assign(s,{name:'Test Player',c:200,r:120,e:60,l:20,b:60,ab:50,d:10,cash:2,total:100})
  Object.assign(s,{converted:[],assets:[],payouts:[],boosts:[],income:[],checks:[],plots:0,stamps:0,plotQty:10,payMode:0,payTarget:10,incomeWindow:1})
  accrue();captureRate();memberships()
+ {
+ const original=s
+ s=structuredClone(s)
+ const iv=investments,day=today(),start=dateKey(dayNo(day)-365),prior=dateKey(dayNo(day)-1)
+ const payout={amount:10,date:start,note:'',paid:true,deducted:false}
+ s.payouts=[{...payout,paid:false},payout]
+ const base={c:150,r:0,e:0,l:0,b:11,h:20,event:50}
+ const trade={kind:'stock',source:1,amount:6,symbol:'AAPL',entry:100,fee:1,date:start,ab:150,base,exact:null,points:[],refresh:true}
+ const q={date:day,price:60,income:.5,factor:2,sold:true,exit:.25,auto:false}
+ const etf={...trade,amount:4,symbol:'VOO',ab:100,points:[q],refresh:false}
+ const sim={...trade,kind:'whatif',source:null,amount:10,ab:250,refresh:false}
+ s.investments=iv.read([trade,etf,sim],s.payouts)
+ assert.equal(iv.used(1),10)
+ assert.equal(iv.available(1),0)
+ assert.equal(iv.available(1,0),6)
+ assert.equal(iv.fits(1,{...payout,paid:false}),false)
+ assert.equal(iv.fits(1,{...payout,amount:9}),false)
+ assert.equal(iv.fits(1,{...payout,date:prior}),false)
+ assert.equal(iv.fits(1,payout),true)
+ assert.doesNotMatch(withdrawalPage(),/investPaid:/)
+ const m=iv.land(trade),v=iv.value(trade,q)
+ assert.equal(m.before,30);assert.equal(m.after,20);assert(m.year<0)
+ assert.equal(v.days,365);assert.equal(v.shares,.1);assert.equal(v.rent,m.year)
+ assert.equal(v.stock,6.25);assert.equal(v.gain,.25);assert.equal(v.gap,v.stock-v.rent)
+ assert.equal(iv.land({...sim,ab:99}).year,0)
+ const parcel={...sim,kind:'parcel',exact:{c:0,r:0,e:0,l:1},ab:100}
+ assert.equal(iv.land(parcel).year,rentYear({...base,l:1},0,0,20,50)-rentYear(base,0,0,20,50))
+ const csv='date,open,high,low,close,volume\n'+prior+',1,1,1,2,100\n'+day+',1,1,1,3,200'
+ const rows=iv.quotes(csv)
+ assert.equal(rows.at(-1).price,3)
+ for(const bad of ['bad',csv.replace(day,prior),csv.replace(',3,',',NaN,'),csv.split('\n').slice(0,2).join('\n').replace(prior,start)])assert.throws(()=>iv.quotes(bad))
+ const updated=iv.appendPrices(trade,rows)
+ assert.equal(updated.points.length,2)
+ assert.equal(iv.appendPrices(updated,rows),updated)
+ assert.equal(iv.appendPrices({...trade,points:[q]},rows).points.length,1)
+ assert.equal(iv.appendPrices({...trade,points:[{...q,sold:false,exit:0,date:prior}]},rows).points.at(-1).factor,2)
+ for(const invalid of [{source:0},{source:10},{amount:11},{amount:1.001},{entry:0},{fee:6},{symbol:'<script>'},{base:{...base,h:25}},{points:[q,q]},{points:[{...q,date:prior},q]},{points:[{...q,price:-1}]},{points:[{...q,factor:0}]},{points:[{...q,date:'2001-01-01'}]}]){
+ assert.throws(()=>iv.read([{...trade,...invalid}],s.payouts))
+ }
+ assert.throws(()=>iv.read([trade,trade],s.payouts))
+ s.investments=iv.read([updated,etf,sim,parcel],s.payouts)
+ for(const data of [{version:2,profile:s},{version:3,app:'ParcelPilot',created:now,users:[s,s],active:1}]){
+ const restored=parseBackup(JSON.stringify(data))
+ for(const player of restored.users)assert.deepEqual(player.investments,s.investments)
+ if(data.version===3){restored.users[0].investments[0].points.pop();assert.equal(restored.users[1].investments[0].points.length,2)}
+ }
+ assert.deepEqual(readPlayer({...s,investments:undefined}).investments,[])
+ assert.match(iv.report(),/Recorded parcels/)
+ assert.doesNotMatch(iv.report(),/NaN|Infinity|undefined/)
+ iv.unlink(0);s.payouts.shift()
+ assert.equal(iv.available(0),0)
+ assert.equal(s.investments[2].source,null)
+ s=original
+ console.log('Passed investment allocations, stock prices, sales, splits, tier changes and investment restores')
+ }
  {
  const original=s
  s=structuredClone(s)
@@ -72,7 +127,7 @@ async function run(){
  assert.equal(eventStats(e,now).logged,1)
  assert.equal(eventStats(e,now).missedRent,0)
  assert(Array.isArray(healthChecks()))
- for(reportTab=0;reportTab<5;reportTab++)assert.doesNotMatch(reportHome(),/NaN|Infinity|undefined/)
+ for(reportTab=0;reportTab<reportRoutes.length;reportTab++)assert.doesNotMatch(reportHome(),/NaN|Infinity|undefined/)
  reportTab=0
  const other={name:'<Guest>',c:200,r:120,e:60,l:20,passport:15,total:null,at:now}
  s.rivals=readRivals([other])
@@ -123,7 +178,7 @@ async function run(){
  assert.match(eventPlanner(),/data-act="eventEnd:2">Add end date/)
  s.events=[pending]
  assert.match(eventShortcut(now),/Starts in 0h 5m 0s/)
- for(const index of [2,4]){
+ for(const index of [2,4,5]){
   reportTab=index
   const nav=primaryNav(11,true)
   assert.equal(nav.match(/class="active"/g).length,1)

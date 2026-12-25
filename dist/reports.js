@@ -1,17 +1,17 @@
 'use strict'
-const reportRoutes=['reports','health','events','renewals','leaderboard']
-const reportTitles=['Monthly report','Data health','Upcoming events','Subscriptions','Leaderboard']
+const reportRoutes=['reports','health','events','renewals','leaderboard','investments']
+const reportTitles=['Monthly report','Data health','Upcoming events','Subscriptions','Leaderboard','Investments']
 let reportTab=0,reportMonth=0
 function insightsLinks(){
- return '<div class="reportLinks">'+reportTitles.map((x,i)=>button('report:'+i,icon(['calendar','check','bolt','coin','stats'][i])+x,'soft')).join('')+'</div>'
+ return '<div class="reportLinks">'+reportTitles.map((x,i)=>button('report:'+i,icon(['calendar','check','bolt','coin','stats','Withdrawals'][i])+x,'soft')).join('')+'</div>'
 }
 const reportStat=(label,value,detail='')=>'<div><small>'+label+'</small><b>'+value+'</b><small>'+detail+'</small></div>'
 const reportGrid=body=>'<div class="reportStats">'+body+'</div>'
 function reportHome(){
  const tabs='<div class="reportTabs">'+segments('report',reportTitles,reportTab)+button('page:8',icon('stats')+' Performance ›')+'</div>'
- const compact=[2,4].includes(reportTab)&&typeof matchMedia==='function'&&matchMedia('(max-width:1020px)').matches
+ const compact=[2,4,5].includes(reportTab)&&typeof matchMedia==='function'&&matchMedia('(max-width:1020px)').matches
  return '<div class="reports">'+(compact?'<details class="reportMenu"><summary>More reports</summary>'+tabs+'</details>':tabs)+
-  [monthReport,healthCenter,eventPlanner,renewalPage,leaderboard][reportTab]()+'</div>'
+  [monthReport,healthCenter,eventPlanner,renewalPage,leaderboard,investments.report][reportTab]()+'</div>'
 }
 function accuracyData(d){
  if(!d.enough||d.corrected||d.last.at<=d.first.at)return null

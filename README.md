@@ -39,6 +39,15 @@ Log each ad once with **+1h · Log ad**. Active and queued boosts switch to 50×
 - **Growth** compares lifetime readings, recent pace and snapshot history. Measured rates require at least 24 hours of nondecreasing readings. Each player’s history can span different dates.
 - **Race** estimates when lifetime totals could cross. Switch between a shared forecast and measured rates to see how the outcome changes over 30, 90 or 365 days. Estimates assume constant rates and unchanged holdings.
 
+## Stocks vs. parcels
+
+Open [Investments](https://highfivery.github.io/ParcelPilot/#investments) from Overview. **Goal forecast** starts with your withdrawal target and a flat stock price. Change the budget, annual growth, conversion rate or boost schedule and try one, three, five or ten years. **Cash value** compares the stock including principal against extra rent. **Earnings only** compares the stock gain against that rent. The model applies tier changes to all holdings and assigns no resale value to land or unused Bucks.
+
+- In **Activity → Withdrawals**, mark a payout received, then choose **Log investment**. Enter the amount invested including fees, US ticker, trade date and price per share. Split a payout across trades or leave part unallocated. One entry tracks one purchase through a full sale. For an intended partial sale, record the portions as separate entries.
+- Choose **What if** for a simulation. **Compare stock** on a conversion or parcel-only purchase copies that decision as a separate scenario. Verify the equivalent rent budget and starting holdings, especially for prior purchases or promotional rates. Subsequent changes to the original game record leave the copy intact.
+- **My tracker** keeps real investments separate from simulations. Enter prices, cumulative cash dividends, cumulative split factors and sales manually, even offline. Stock proceeds do not change game cash flow. Each comparison ends on its last observation date and uses a fixed rent estimate. Figures exclude taxes and dividend reinvestment.
+- For supported stocks, choose **Look up starting close** in a simulation or enable **Automatically update daily prices** per entry. These actions request the ticker from [Public Markets](https://github.com/Pubmarks/datasets) via pubmarks.github.io without a key, account, player name or investment amount. Automatic updates check on the Investments screen, read up to 366 recent trading sessions and skip feeds over seven days old. Other stocks and ETFs use manual prices. Check corporate actions and prices against your records.
+
 ## Run locally
 
 Use Node.js 22 or newer with npm. Python 3 is needed for the asset and syntax checks. No dependency installation, build step or API key is required.

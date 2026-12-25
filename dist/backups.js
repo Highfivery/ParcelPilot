@@ -29,7 +29,7 @@ function readPlayer(u){
  if(Number.isInteger(u.plotQty)&&u.plotQty>=0&&u.plotQty<=1e7)m.plotQty=u.plotQty
  if([0,1,2,3].includes(u.plotPeriod))m.plotPeriod=u.plotPeriod
  if(!u.forecastSource)m.forecastSource='custom'
- importForecast(m,u);importInsights(m,u);importCash(m,u);importPortfolio(m,u);importIncome(m,u);importBoost(m,u);importMembership(m,u);importSeason(m,u);importEvents(m,u);if(u.rivals!==undefined)m.rivals=readRivals(u.rivals)
+ importForecast(m,u);importInsights(m,u);importCash(m,u);m.investments=investments.read(u.investments,m.payouts);importPortfolio(m,u);importIncome(m,u);importBoost(m,u);importMembership(m,u);importSeason(m,u);importEvents(m,u);if(u.rivals!==undefined)m.rivals=readRivals(u.rivals)
  if(u.focus&&Number.isFinite(u.focus.mark)&&u.focus.mark>=0&&Number.isInteger(u.focus.reserve)&&u.focus.reserve>=5&&Number.isFinite(u.focus.received))m.focus={mark:u.focus.mark,reserve:u.focus.reserve,received:u.focus.received,since:u.focus.since}
  if(!Number.isFinite(m.focus?.since)&&m.focus)delete m.focus.since
  for(const k of ['memberTab','plotTab'])m[k]=!!u[k]

@@ -16,7 +16,7 @@ function annual(add=0,badges=0,h,event){
 const esc=x=>String(x).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const today=()=>{let d=new Date();return new Date(+d-d.getTimezoneOffset()*60000).toISOString().slice(0,10)}
 const defaults={forecastSource:'logged',goal:0,target:30,period:2,cost:storeDefaults[2][0],pack:storeDefaults[2][2],horizon:5,mode:0,logs:[],baseline:0,theme:'Auto',motion:true}
-const make=name=>({...defaults,name,c:0,r:0,e:0,l:0,b:0,ab:0,d:0,cash:0,total:0,h:20,srb:64,daily:0,logs:[]})
+const make=name=>({...defaults,name,investments:[],c:0,r:0,e:0,l:0,b:0,ab:0,d:0,cash:0,total:0,h:20,srb:64,daily:0,logs:[]})
 let db={active:0,users:[make('Player 1')]},page=0
 let storageBlocked=false
 try{
@@ -173,17 +173,17 @@ function patch(parent,next){
  old.slice(fresh.length).forEach(el=>el.remove())
 }
 function primaryNav(current,wide=false){
- const section=wide&&current===11&&[2,4].includes(reportTab)?reportTab:null
+ const section=wide&&current===11&&[2,4,5].includes(reportTab)?reportTab:null
  const active=[3,5,6,7,8].includes(current)?7:[9,11].includes(current)?0:current
  const links=[[0,'Overview'],[1,'My plan'],[7,'Activity'],[10,'Monthly challenges','Challenges'],[2,'Labs'],[4,'Boost tiers','Tiers']]
  return links.map(([i,label,short])=>{
  const text=short?'<span class="navLong">'+label+'</span><span class="navShort">'+short+'</span>':'<span>'+label+'</span>'
  return button('page:'+i,icon(tabs[i===7?3:i])+text,section===null&&active===i?'active':'')
- }).join('')+(wide?[2,4].map(i=>button('report:'+i,icon(i===2?'calendar':'stats')+'<span>'+reportTitles[i]+'</span>',section===i?'active':'')).join(''):'')
+ }).join('')+(wide?[2,4,5].map(i=>button('report:'+i,icon(i===2?'calendar':i===5?'Withdrawals':'stats')+'<span>'+reportTitles[i]+'</span>',section===i?'active':'')).join(''):'')
 }
 function render(animate=false,inline=false,persist=true){
  if(page!==8&&dash.zoom){dash.zoom=false;document.body.classList.remove('chartOpen')}
- s=db.users[db.active];s.plotQty??=10;memberships();s.boosts??=[];s.income??=[];s.incomeWindow??=1;s.payouts??=[];s.payMode??=0;s.payTarget??=10;s.plots??=0;s.stamps??=0;s.srb=Math.min(s.srb,Math.floor(s.h*365/12))
+ s=db.users[db.active];s.plotQty??=10;memberships();s.boosts??=[];s.income??=[];s.incomeWindow??=1;s.investments??=[];s.payouts??=[];s.payMode??=0;s.payTarget??=10;s.plots??=0;s.stamps??=0;s.srb=Math.min(s.srb,Math.floor(s.h*365/12))
  s.forecastSource??='custom'
  accrue()
  captureRate()
@@ -193,7 +193,7 @@ function render(animate=false,inline=false,persist=true){
  const nav=document.querySelector('nav')
  const wide=matchMedia('(min-width:1021px)').matches,navKey=[page,page===11?reportTab:'',wide].join('/')
  if(nav.dataset.page!==navKey){nav.innerHTML=primaryNav(page,wide);nav.dataset.page=navKey}
- document.querySelector('h1').textContent=activity?'Activity':page===1?'My plan':page===2?'Labs':page===11&&[2,4].includes(reportTab)?reportTitles[reportTab]:tabs[page]
+ document.querySelector('h1').textContent=activity?'Activity':page===1?'My plan':page===2?'Labs':page===11&&[2,4,5].includes(reportTab)?reportTitles[reportTab]:tabs[page]
  document.querySelector('nav .active')?.setAttribute('aria-current','page')
  const top=document.querySelector('header .primary')
  top.dataset.act='log';top.textContent='+ Add activity'
@@ -215,6 +215,7 @@ function render(animate=false,inline=false,persist=true){
  if(persist)save()
  refreshAlerts()
  syncRoute()
+ if(page===11&&reportTab===5)queueMicrotask(()=>investments.refresh())
 }
 for(let b of document.querySelectorAll('.bottom button'))b.innerHTML=icon(b.dataset.act)+'<span>'+b.textContent+'</span>'
 modal.addEventListener('close',()=>{if(!modal.open)prevScreens=[]})
@@ -254,6 +255,7 @@ function record(index=-1,pack=false,club=s.logs[index]?.club,kind=s.logs[index]?
 function act(a,j,stamp){
  let i=Number(j),k='crel'[i]
  accrue()
+ if(a.startsWith('invest'))return investments.action(a,i,stamp)
  if(a==='storePick'){const r=offers()[Math.floor(i/2)];s.cost=r[0];s.pack=r[1+i%2];render();return}
  if(a.startsWith('dash')||a==='ringPick')return dashAction(a,j)
  if(a==='hourCell')return
@@ -338,7 +340,8 @@ function act(a,j,stamp){
  case 'verifyCash':s.cashDate=today();break
  case 'paid':s.payouts[i].paid=true;break
  case 'editPay':return logPayout(i)
- case 'deletePay':return show('Delete withdrawal?','<p>Remove '+money(s.payouts[i].amount)+' from your history?</p><label class="check"><input type="checkbox" name="restore" '+(s.payouts[i].deducted?'checked':'')+'>Restore this amount to available rent</label>','Delete withdrawal',d=>{if(d.restore)s.cash+=s.payouts[i].amount;s.payouts.splice(i,1)})
+ case 'deletePay':if(investments.used(i))return show('Linked investments','<p>Remove the linked stock entries in Investments first. This keeps your history tied to the right withdrawal.</p>'+button('report:5','View investments','soft wide'))
+ return show('Delete withdrawal?','<p>Remove '+money(s.payouts[i].amount)+' from your history?</p><label class="check"><input type="checkbox" name="restore" '+(s.payouts[i].deducted?'checked':'')+'>Restore this amount to available rent</label>','Delete withdrawal',d=>{if(d.restore)s.cash+=s.payouts[i].amount;investments.unlink(i);s.payouts.splice(i,1)})
  case 'instructions':return show('Redeem in Atlas Earth','<p>Tap the rent ticker in Atlas Earth and choose <b>Redeem Now</b>. Enter at least $5 in whole dollars. Complete phone verification in the game, then choose your payout method.</p><p>Return here to log the request as pending. Mark it received once the payout arrives. Never enter a verification code here.</p><a target="_blank" rel="noopener" href="'+redemption+'">Official redemption guide</a>')
  case 'quick':case 'sync':case 'measured':case 'dailyBalances':return playerStats()
  case 'checkin':return playerStats(j)

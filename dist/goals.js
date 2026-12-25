@@ -213,7 +213,7 @@ function planner(){
  const landTier=tier(owned()),finite=Number.isFinite(g.cap)
  const tierBox=finite&&[1,2,5].includes(s.goal)&&!g.done?`<div class="planTier"><div class="head"><b>${rates[landTier]}× tier</b><strong>${fmt(owned())} / ${fmt(g.cap)} parcels</strong></div>${bar(owned()-(limits[landTier-1]||0),g.cap-(limits[landTier-1]||0))}<small>${g.left?fmt(g.left)+' more for '+fmt(g.left*100)+' AB':'Tier full'} · ${rates[landTier+1]}× at ${fmt(g.cap+1)}</small>${button('compareTier:'+(g.left||1),g.left?'Preview filling this tier ›':'Preview the next tier ›')}</div>`:''
  const stats=g.cost||row('Estimated monthly rent',money(annual()/12))+row('Current rent balance',liveMoney('cash'))+(cash?row('Pending',money(w.pending))+row('Received',money(w.received)):row('Atlas Bucks',fmt(s.ab)+' AB'))
- const support=cash?button('page:5','Withdrawals','soft')+button('page:3','Purchases','soft'):button('page:9','Daily check-in','soft')+button('page:8','Performance','soft')
+ const support=(cash||mix?button('report:5','Stocks vs. parcels','soft'):'')+(cash?button('page:5','Withdrawals','soft')+button('page:3','Purchases','soft'):button('page:9','Daily check-in','soft')+button('page:8','Performance','soft'))
  return `<div class="planWrap">
  <article class="planHero"><div class="planRing" style="--pct:${g.ratio}%"><strong>${g.ratio}%</strong></div>
  <div><div class="planLabel">${goalOptions[s.goal][0]}</div><h2>${title}</h2><div>${details}</div>${note?'<small>'+note+'</small>':''}</div>

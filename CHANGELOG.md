@@ -1,5 +1,11 @@
 # Changelog
 
+## Stocks vs. parcels
+
+- Added an adjustable withdrawal goal forecast, cash and earnings charts, parcel payback and whole-portfolio boost effects.
+- Added receipt-linked US stock and ETF tracking with fractional shares, dated updates, dividends, splits, fees and sales. Supported stocks can opt into daily closing prices without an account.
+- Added independent comparisons from conversions and parcel purchases. Investment records travel with player backups and iCloud Drive exchange.
+
 ## Event end countdowns
 
 - Added Game countdown to Add end date and Edit end date. A live event with an estimated end opens directly on the countdown. Enter the time remaining or paste the Event Ends line, adjust the observation time for screenshots and confirm the calculated end.
